@@ -40,42 +40,42 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val mediaPermissionLauncher = rememberLauncherForActivityResult(
+            val scanPermissionLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.RequestMultiplePermissions()
             ) { results ->
                 val audioPerm = requiredAudioPermission()
                 if (results[audioPerm] == true) {
-                    viewModel.scanDeviceMusic(silentIfEmpty = false)
+                    viewModel.openDeviceScanPicker()
                 }
                 if (results[Manifest.permission.RECORD_AUDIO] == true) {
                     viewModel.attachVisualizerIfPermitted()
                 }
             }
 
-            // Automatically request audio storage + notification permissions on first launch
-            // so local MP3/WAV files are scanned and background playback notifications work immediately
+            val startupPermissionLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.RequestMultiplePermissions()
+            ) { results ->
+                if (results[Manifest.permission.RECORD_AUDIO] == true) {
+                    viewModel.attachVisualizerIfPermitted()
+                }
+            }
+
+            // Request notification permission on Android 13+ for seamless background playback controls
             LaunchedEffect(Unit) {
-                val audioPerm = requiredAudioPermission()
-                val missing = buildList {
-                    if (ContextCompat.checkSelfPermission(this@MainActivity, audioPerm) != PackageManager.PERMISSION_GRANTED) {
-                        add(audioPerm)
-                    }
+                val perms = buildList {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                         ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                     ) {
                         add(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 }
-                if (missing.isEmpty()) {
-                    viewModel.scanDeviceMusic(silentIfEmpty = true)
-                } else {
-                    mediaPermissionLauncher.launch(missing.toTypedArray())
+                if (perms.isNotEmpty()) {
+                    startupPermissionLauncher.launch(perms.toTypedArray())
                 }
             }
 
             WoodAmpScreen(
                 state = state,
-                onPlayPause = viewModel::playOrPause,
                 onPlay = viewModel::play,
                 onPause = viewModel::pause,
                 onStop = viewModel::stop,
@@ -86,7 +86,9 @@ class MainActivity : ComponentActivity() {
                 onBalanceChange = viewModel::setBalance,
                 onToggleShuffle = viewModel::toggleShuffle,
                 onCycleRepeat = viewModel::cycleRepeatMode,
-                onToggleEqDeck = viewModel::toggleEqDeckExpanded,
+                onCycleVisualizer = viewModel::cycleVisualizerMode,
+                onSwapMiddleModule = viewModel::toggleMiddleModuleMode,
+                onToggleMiddleDeck = viewModel::toggleMiddleDeckExpanded,
                 onTogglePlaylistDeck = viewModel::togglePlaylistDeckExpanded,
                 onToggleEqEnabled = viewModel::toggleEqEnabled,
                 onToggleLoudness = viewModel::toggleLoudness,
@@ -95,10 +97,17 @@ class MainActivity : ComponentActivity() {
                 onApplyPreset = viewModel::applyPreset,
                 onResetFlat = viewModel::resetEqFlat,
                 onSaveCustomPreset = viewModel::saveCustomPreset,
+                onScratchStart = viewModel::onJogScratchStart,
+                onScratchDelta = viewModel::onJogScratchDelta,
+                onScratchEnd = viewModel::onJogScratchEnd,
+                onDjPitchChange = viewModel::setDjPitchPercent,
+                onDjBrakeChange = viewModel::setDjBrake,
+                onDjToggleLoop = viewModel::toggleDjLoop,
+                onDjTriggerCue = viewModel::triggerDjCue,
+                onDjReset = viewModel::resetDjDeck,
                 onSelectTrack = { idx -> viewModel.selectTrack(idx, autoPlay = true) },
                 onRemoveTrack = viewModel::removeTrack,
                 onPickFiles = {
-                    // Explicit MP3, WAV, and general audio MIME filters
                     audioPicker.launch(arrayOf("audio/mpeg", "audio/wav", "audio/x-wav", "audio/*"))
                 },
                 onScanDevice = {
@@ -112,16 +121,17 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     if (perms.isEmpty()) {
-                        viewModel.scanDeviceMusic(silentIfEmpty = false)
+                        viewModel.openDeviceScanPicker()
                         viewModel.attachVisualizerIfPermitted()
                     } else {
-                        mediaPermissionLauncher.launch(perms.toTypedArray())
+                        scanPermissionLauncher.launch(perms.toTypedArray())
                     }
                 },
+                onConfirmScanSelection = viewModel::addSelectedTracks,
+                onDismissScanPicker = viewModel::dismissScanPicker,
                 onLoadRadio = { viewModel.loadRadioStreams(autoSelect = false) },
                 onLoadDemos = { viewModel.loadDemoTracks(autoSelect = false) },
-                onSearchChange = viewModel::setSearchQuery,
-                onDismissBanner = viewModel::clearStatusBanner
+                onSearchChange = viewModel::setSearchQuery
             )
         }
     }

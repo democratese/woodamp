@@ -11,15 +11,29 @@ data class Track(
     val durationMs: Long = 0L,
     val bitrateKbps: Int = 320,
     val sampleRateKhz: Int = 44,
+    val formatLabel: String = "MP3",
+    val folderName: String = "Device",
     val isBuiltInDemo: Boolean = false,
     val isLiveStream: Boolean = false
 ) {
     val displayTitle: String
-        get() = if (artist.isNotBlank() && artist != "Unknown Artist") "$artist - $title" else title
+        get() = if (artist.isNotBlank() && artist != "Unknown Artist" && artist != "Local Audio") "$artist - $title" else title
 }
 
 enum class RepeatMode {
     OFF, ALL, ONE
+}
+
+enum class VisualizerMode(val label: String) {
+    BARS("BARS"),
+    OSCILLOSCOPE("SCOPE"),
+    SPECTROSCOPE("SPECTRO"),
+    ANALOG_VU("VU DIAL")
+}
+
+enum class MiddleModuleMode(val label: String) {
+    EQUALIZER("EQ"),
+    TURNTABLE("DJ DECK")
 }
 
 data class EqPreset(
@@ -75,15 +89,28 @@ data class PlayerUiState(
     val activePresetName: String = WinampEqConfig.BUILTIN_PRESETS.first().name,
     val customPresets: List<EqPreset> = emptyList(),
     val eqEngineLabel: String = "10-BAND DSP",
+    val visualizerMode: VisualizerMode = VisualizerMode.BARS,
+    val middleModuleMode: MiddleModuleMode = MiddleModuleMode.EQUALIZER,
+    // Turntable / Remix Deck state
+    val djPitchPercent: Float = 0f, // -25% to +25%
+    val djPlatterAngleDeg: Float = 0f,
+    val djIsScratching: Boolean = false,
+    val djIsBraking: Boolean = false,
+    val djLoopActive: Boolean = false,
+    val djCuePositionMs: Long? = null,
+    // Visualizer buffers
     val spectrumBars: List<Float> = List(16) { 0f },
     val peakBars: List<Float> = List(16) { 0f },
+    val waveformSamples: List<Float> = List(48) { 0f },
     val vuLeft: Float = 0f,
     val vuRight: Float = 0f,
-    val eqDeckExpanded: Boolean = true,
+    val middleDeckExpanded: Boolean = true,
     val playlistDeckExpanded: Boolean = true,
     val searchQuery: String = "",
     val liveNowPlaying: String? = null,
-    val statusBanner: String? = null
+    // Scan picker modal state
+    val showScanPicker: Boolean = false,
+    val scannedCandidates: List<Track> = emptyList()
 ) {
     val currentTrack: Track?
         get() = playlist.getOrNull(currentTrackIndex)

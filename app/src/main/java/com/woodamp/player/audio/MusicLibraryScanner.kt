@@ -4,6 +4,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import com.woodamp.player.model.Track
@@ -13,23 +14,30 @@ object MusicLibraryScanner {
     private val SUPPORTED_EXTENSIONS = setOf("mp3", "wav", "flac", "m4a", "ogg", "aac", "opus", "wma")
 
     /**
-     * Scans ALL user audio files on the device (including MP3 and WAV in Music/, Downloads/, etc.)
-     * without requiring MediaStore's IS_MUSIC flag, while excluding system ringtones/notifications/alarms.
+     * Scans ALL user audio files on the device (MP3, WAV, FLAC, M4A, OGG, AAC),
+     * deduplicates multiples of the same song (normalized title + artist + ~duration),
+     * and attaches clear format & folder labels so users understand what they are picking.
      */
     fun scanDeviceAudio(context: Context): List<Track> {
         val tracks = mutableListOf<Track>()
-        val projection = arrayOf(
-            MediaStore.Audio.Media._ID,
-            MediaStore.Audio.Media.TITLE,
-            MediaStore.Audio.Media.DISPLAY_NAME,
-            MediaStore.Audio.Media.ARTIST,
-            MediaStore.Audio.Media.ALBUM,
-            MediaStore.Audio.Media.DURATION,
-            MediaStore.Audio.Media.MIME_TYPE,
-            MediaStore.Audio.Media.IS_RINGTONE,
-            MediaStore.Audio.Media.IS_NOTIFICATION,
-            MediaStore.Audio.Media.IS_ALARM
-        )
+        val seenKeys = mutableSetOf<String>()
+
+        val projection = buildList {
+            add(MediaStore.Audio.Media._ID)
+            add(MediaStore.Audio.Media.TITLE)
+            add(MediaStore.Audio.Media.DISPLAY_NAME)
+            add(MediaStore.Audio.Media.ARTIST)
+            add(MediaStore.Audio.Media.ALBUM)
+            add(MediaStore.Audio.Media.DURATION)
+            add(MediaStore.Audio.Media.MIME_TYPE)
+            add(MediaStore.Audio.Media.IS_RINGTONE)
+            add(MediaStore.Audio.Media.IS_NOTIFICATION)
+            add(MediaStore.Audio.Media.IS_ALARM)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                add(MediaStore.Audio.Media.BUCKET_DISPLAY_NAME)
+            }
+        }.toTypedArray()
+
         val selection = "${MediaStore.Audio.Media.IS_RINGTONE} = 0 AND " +
             "${MediaStore.Audio.Media.IS_NOTIFICATION} = 0 AND " +
             "${MediaStore.Audio.Media.IS_ALARM} = 0"
@@ -50,6 +58,9 @@ object MusicLibraryScanner {
                 val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
                 val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
                 val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
+                val bucketCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    cursor.getColumnIndex(MediaStore.Audio.Media.BUCKET_DISPLAY_NAME)
+                } else -1
 
                 while (cursor.moveToNext()) {
                     val displayName = cursor.getString(nameCol) ?: ""
@@ -60,7 +71,6 @@ object MusicLibraryScanner {
                     if (!isSupportedAudio) continue
 
                     val duration = cursor.getLong(durationCol).coerceAtLeast(0L)
-                    // Skip ultra-short UI click/beep sounds under 1s unless duration metadata is missing (0)
                     if (duration in 1L..999L) continue
 
                     val id = cursor.getLong(idCol)
@@ -74,7 +84,22 @@ object MusicLibraryScanner {
                         ?.takeIf { it != "<unknown>" && it.isNotBlank() }
                         ?: "Local Audio"
                     val album = cursor.getString(albumCol)?.takeIf { it.isNotBlank() } ?: "Device Storage"
-                    val isWav = ext == "wav" || mime.contains("wav")
+                    val folder = if (bucketCol >= 0) {
+                        cursor.getString(bucketCol)?.takeIf { it.isNotBlank() } ?: "Audio"
+                    } else "Audio"
+
+                    // Deduplicate multiples of the same song (normalized title + artist + 2-sec bucket)
+                    val dedupKey = normalizeKey(title, artist, duration)
+                    if (!seenKeys.add(dedupKey)) continue
+
+                    val format = when {
+                        ext == "wav" || mime.contains("wav") -> "WAV"
+                        ext == "flac" || mime.contains("flac") -> "FLAC"
+                        ext == "m4a" || mime.contains("mp4") -> "M4A"
+                        ext == "ogg" || mime.contains("ogg") -> "OGG"
+                        ext == "aac" || mime.contains("aac") -> "AAC"
+                        else -> "MP3"
+                    }
 
                     tracks.add(
                         Track(
@@ -84,8 +109,10 @@ object MusicLibraryScanner {
                             artist = artist,
                             album = album,
                             durationMs = duration,
-                            bitrateKbps = if (isWav) 1411 else 320,
-                            sampleRateKhz = 44
+                            bitrateKbps = if (format == "WAV") 1411 else 320,
+                            sampleRateKhz = 44,
+                            formatLabel = format,
+                            folderName = folder
                         )
                     )
                 }
@@ -98,6 +125,13 @@ object MusicLibraryScanner {
         return tracks
     }
 
+    fun normalizeKey(title: String, artist: String, durationMs: Long): String {
+        val cleanTitle = title.lowercase().replace(Regex("[^a-z0-9]"), "")
+        val cleanArtist = artist.lowercase().replace(Regex("[^a-z0-9]"), "")
+        val durBucket = durationMs / 2500L
+        return "$cleanTitle|$cleanArtist|$durBucket"
+    }
+
     fun inspectUri(context: Context, uri: Uri): Track {
         var title: String? = null
         var artist: String? = null
@@ -107,7 +141,15 @@ object MusicLibraryScanner {
         var sampleRateKhz = 44
 
         val displayName = queryDisplayName(context, uri)
-        val isWav = displayName?.lowercase()?.endsWith(".wav") == true
+        val ext = displayName?.substringAfterLast('.', "")?.lowercase().orEmpty()
+        val format = when (ext) {
+            "wav" -> "WAV"
+            "flac" -> "FLAC"
+            "m4a" -> "M4A"
+            "ogg" -> "OGG"
+            "aac" -> "AAC"
+            else -> "MP3"
+        }
 
         val retriever = MediaMetadataRetriever()
         try {
@@ -119,7 +161,7 @@ object MusicLibraryScanner {
             val bitrateBps = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.toIntOrNull()
             if (bitrateBps != null && bitrateBps > 0) {
                 bitrateKbps = (bitrateBps / 1000).coerceIn(32, 3000)
-            } else if (isWav) {
+            } else if (format == "WAV") {
                 bitrateKbps = 1411
             }
             val sr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE)?.toIntOrNull()
@@ -127,7 +169,7 @@ object MusicLibraryScanner {
                 sampleRateKhz = (sr / 1000).coerceIn(8, 192)
             }
         } catch (_: Exception) {
-            if (isWav) bitrateKbps = 1411
+            if (format == "WAV") bitrateKbps = 1411
         } finally {
             try {
                 retriever.release()
@@ -149,7 +191,9 @@ object MusicLibraryScanner {
             album = album?.takeIf { it.isNotBlank() } ?: "Imported Audio",
             durationMs = durationMs,
             bitrateKbps = bitrateKbps,
-            sampleRateKhz = sampleRateKhz
+            sampleRateKhz = sampleRateKhz,
+            formatLabel = format,
+            folderName = "Imported"
         )
     }
 

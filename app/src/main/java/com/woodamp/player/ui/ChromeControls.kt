@@ -526,8 +526,11 @@ fun VfdDisplayWindow(
     isPaused: Boolean,
     eqEnabled: Boolean,
     eqEngineLabel: String,
+    visualizerMode: com.woodamp.player.model.VisualizerMode,
+    onCycleVisualizer: () -> Unit,
     spectrumBars: List<Float>,
     peakBars: List<Float>,
+    waveformSamples: List<Float>,
     vuLeft: Float,
     vuRight: Float,
     modifier: Modifier = Modifier
@@ -544,9 +547,10 @@ fun VfdDisplayWindow(
                 )
             )
             .border(2.dp, WoodChromePalette.ChromeBezelBrush, shape)
+            .clickable(onClick = onCycleVisualizer)
             .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -586,7 +590,7 @@ fun VfdDisplayWindow(
                     Text(
                         text = formatTime(positionMs),
                         color = WoodChromePalette.VfdCyan,
-                        fontSize = 20.sp,
+                        fontSize = 19.sp,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.sp
@@ -597,7 +601,7 @@ fun VfdDisplayWindow(
                     Text(
                         text = liveNowPlaying ?: trackTitle.ifBlank { "WOODAMP WA-880 READY" },
                         color = WoodChromePalette.VfdAmber,
-                        fontSize = 11.sp,
+                        fontSize = 10.5.sp,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -605,68 +609,237 @@ fun VfdDisplayWindow(
                     )
                     Spacer(Modifier.height(2.dp))
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (isLiveStream) {
-                            VfdBadge("FM STREAM", active = true, highlightAmber = true)
+                            VfdBadge("FM LIVE", active = true, highlightAmber = true)
                         } else {
                             VfdBadge("${bitrateKbps}K")
                         }
-                        VfdBadge("${sampleRateKhz}KHZ")
-                        VfdBadge("STEREO")
                         VfdBadge(if (eqEnabled) eqEngineLabel else "EQ OFF", active = eqEnabled)
+                        VfdBadge("VIS:${visualizerMode.label}", active = true, highlightAmber = true)
                     }
                 }
             }
 
-            // Compact 16-Band LED Spectrum Analyzer
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(28.dp)
-            ) {
-                val barCount = spectrumBars.size.coerceAtLeast(1)
-                val gap = 2.5.dp.toPx()
-                val barW = (size.width - gap * (barCount - 1)) / barCount
-                val segments = 8
-                val segGap = 1.2.dp.toPx()
-                val segH = (size.height - segGap * (segments - 1)) / segments
-
-                for (b in 0 until barCount) {
-                    val x = b * (barW + gap)
-                    val level = spectrumBars.getOrElse(b) { 0f }.coerceIn(0f, 1f)
-                    val peak = peakBars.getOrElse(b) { 0f }.coerceIn(0f, 1f)
-                    val litSegs = (level * segments).roundToInt()
-                    val peakSeg = (peak * (segments - 1)).roundToInt()
-
-                    for (s in 0 until segments) {
-                        val y = size.height - (s + 1) * segH - s * segGap
-                        val isLit = s < litSegs
-                        val isPeak = peak > 0.05f && s == peakSeg
-
-                        val segColor = when {
-                            isPeak -> WoodChromePalette.VfdRed
-                            !isLit -> Color(0xFF10241E)
-                            s >= 6 -> WoodChromePalette.VfdRed
-                            s >= 4 -> WoodChromePalette.VfdAmber
-                            else -> WoodChromePalette.VfdCyan
-                        }
-                        drawRect(
-                            color = segColor,
-                            topLeft = Offset(x, y),
-                            size = Size(barW, segH)
-                        )
-                    }
+            // Switchable 1970s/80s Visualizer Display (tap VFD to cycle modes!)
+            when (visualizerMode) {
+                com.woodamp.player.model.VisualizerMode.BARS -> {
+                    BarsSpectrumVisualizer(spectrumBars, peakBars)
+                }
+                com.woodamp.player.model.VisualizerMode.OSCILLOSCOPE -> {
+                    OscilloscopeVisualizer(waveformSamples, isPlaying)
+                }
+                com.woodamp.player.model.VisualizerMode.SPECTROSCOPE -> {
+                    SpectroscopeVisualizer(spectrumBars, peakBars)
+                }
+                com.woodamp.player.model.VisualizerMode.ANALOG_VU -> {
+                    AnalogNeedleVuVisualizer(vuLeft, vuRight)
                 }
             }
 
-            // Dual Stereo L / R LED VU Meters
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                VuMeterRow(channel = "L", level = vuLeft)
-                VuMeterRow(channel = "R", level = vuRight)
+            // Dual Stereo L / R LED VU Meters (shown in non-analog modes)
+            if (visualizerMode != com.woodamp.player.model.VisualizerMode.ANALOG_VU) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    VuMeterRow(channel = "L", level = vuLeft)
+                    VuMeterRow(channel = "R", level = vuRight)
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun BarsSpectrumVisualizer(spectrumBars: List<Float>, peakBars: List<Float>) {
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(28.dp)
+    ) {
+        val barCount = spectrumBars.size.coerceAtLeast(1)
+        val gap = 2.5.dp.toPx()
+        val barW = (size.width - gap * (barCount - 1)) / barCount
+        val segments = 8
+        val segGap = 1.2.dp.toPx()
+        val segH = (size.height - segGap * (segments - 1)) / segments
+
+        for (b in 0 until barCount) {
+            val x = b * (barW + gap)
+            val level = spectrumBars.getOrElse(b) { 0f }.coerceIn(0f, 1f)
+            val peak = peakBars.getOrElse(b) { 0f }.coerceIn(0f, 1f)
+            val litSegs = (level * segments).roundToInt()
+            val peakSeg = (peak * (segments - 1)).roundToInt()
+
+            for (s in 0 until segments) {
+                val y = size.height - (s + 1) * segH - s * segGap
+                val isLit = s < litSegs
+                val isPeak = peak > 0.05f && s == peakSeg
+
+                val segColor = when {
+                    isPeak -> WoodChromePalette.VfdRed
+                    !isLit -> Color(0xFF10241E)
+                    s >= 6 -> WoodChromePalette.VfdRed
+                    s >= 4 -> WoodChromePalette.VfdAmber
+                    else -> WoodChromePalette.VfdCyan
+                }
+                drawRect(
+                    color = segColor,
+                    topLeft = Offset(x, y),
+                    size = Size(barW, segH)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OscilloscopeVisualizer(waveform: List<Float>, isPlaying: Boolean) {
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(28.dp)
+    ) {
+        val midY = size.height / 2f
+        // CRT oscilloscope graticule grid
+        drawLine(Color(0xFF13362B), Offset(0f, midY), Offset(size.width, midY), 1f)
+        for (i in 1..7) {
+            val gx = size.width * i / 8f
+            drawLine(Color(0xFF0E2720), Offset(gx, 0f), Offset(gx, size.height), 0.8f)
+        }
+        val count = waveform.size.coerceAtLeast(2)
+        val stepX = size.width / (count - 1)
+        val path = androidx.compose.ui.graphics.Path()
+        for (i in 0 until count) {
+            val x = i * stepX
+            val sample = if (isPlaying) waveform[i].coerceIn(-1f, 1f) else 0f
+            val y = midY - sample * (size.height * 0.44f)
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        // Phosphor outer glow + bright core beam
+        drawPath(path, WoodChromePalette.VfdCyan.copy(alpha = 0.28f), style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(path, WoodChromePalette.VfdCyan, style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round))
+    }
+}
+
+@Composable
+private fun SpectroscopeVisualizer(spectrumBars: List<Float>, peakBars: List<Float>) {
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(28.dp)
+    ) {
+        // Horizontal frequency/dB grid lines
+        for (r in 1..3) {
+            val gy = size.height * r / 4f
+            drawLine(Color(0xFF102A22), Offset(0f, gy), Offset(size.width, gy), 0.8f)
+        }
+        val count = spectrumBars.size.coerceAtLeast(2)
+        val stepX = size.width / (count - 1)
+        val linePath = androidx.compose.ui.graphics.Path()
+        val fillPath = androidx.compose.ui.graphics.Path()
+        for (i in 0 until count) {
+            val x = i * stepX
+            val y = size.height - spectrumBars[i].coerceIn(0f, 1f) * (size.height * 0.92f)
+            if (i == 0) {
+                linePath.moveTo(x, y)
+                fillPath.moveTo(x, size.height)
+                fillPath.lineTo(x, y)
+            } else {
+                val px = (i - 1) * stepX
+                val py = size.height - spectrumBars[i - 1].coerceIn(0f, 1f) * (size.height * 0.92f)
+                val cx = (px + x) / 2f
+                linePath.cubicTo(cx, py, cx, y, x, y)
+                fillPath.cubicTo(cx, py, cx, y, x, y)
+            }
+            if (i == count - 1) {
+                fillPath.lineTo(x, size.height)
+                fillPath.close()
+            }
+        }
+        drawPath(
+            fillPath,
+            Brush.verticalGradient(listOf(WoodChromePalette.VfdAmber.copy(alpha = 0.42f), WoodChromePalette.VfdCyan.copy(alpha = 0.12f)))
+        )
+        drawPath(linePath, WoodChromePalette.VfdAmber, style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round))
+        for (i in 0 until count) {
+            val x = i * stepX
+            val py = size.height - peakBars.getOrElse(i) { 0f }.coerceIn(0f, 1f) * (size.height * 0.92f)
+            drawCircle(WoodChromePalette.VfdCyan, radius = 1.6.dp.toPx(), center = Offset(x, py))
+        }
+    }
+}
+
+@Composable
+private fun AnalogNeedleVuVisualizer(vuLeft: Float, vuRight: Float) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        SingleAnalogVuDial(channel = "L", level = vuLeft, modifier = Modifier.weight(1f))
+        SingleAnalogVuDial(channel = "R", level = vuRight, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun SingleAnalogVuDial(channel: String, level: Float, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(3.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(WoodChromePalette.AnalogDialBg, WoodChromePalette.AnalogDialWarm)
+                )
+            )
+            .border(1.dp, WoodChromePalette.ChromeMid, RoundedCornerShape(3.dp))
+            .padding(2.dp)
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val pivot = Offset(size.width / 2f, size.height * 1.18f)
+            val radius = size.height * 0.96f
+
+            // Arc scale (-132 deg to -48 deg)
+            val ticks = 9
+            for (i in 0 until ticks) {
+                val frac = i / (ticks - 1f)
+                val deg = -132f + frac * 84f
+                val rad = deg * PI / 180.0
+                val isRed = i >= 6
+                val rIn = radius * 0.80f
+                val rOut = radius * 0.96f
+                drawLine(
+                    color = if (isRed) Color(0xFFC62828) else Color(0xFF2B1C0E),
+                    start = Offset(pivot.x + (cos(rad) * rIn).toFloat(), pivot.y + (sin(rad) * rIn).toFloat()),
+                    end = Offset(pivot.x + (cos(rad) * rOut).toFloat(), pivot.y + (sin(rad) * rOut).toFloat()),
+                    strokeWidth = if (i % 2 == 0) 2f else 1.2f
+                )
+            }
+
+            // Swinging analog VU needle
+            val needleDeg = -132f + level.coerceIn(0f, 1f) * 84f
+            val needleRad = needleDeg * PI / 180.0
+            drawLine(
+                color = Color(0xFF1A1109),
+                start = pivot,
+                end = Offset(pivot.x + (cos(needleRad) * (radius * 0.94f)).toFloat(), pivot.y + (sin(needleRad) * (radius * 0.94f)).toFloat()),
+                strokeWidth = 2f,
+                cap = StrokeCap.Round
+            )
+            drawCircle(color = Color(0xFF2B1C0E), radius = 3.dp.toPx(), center = pivot)
+        }
+        Text(
+            text = "VU $channel",
+            color = Color(0xFF3A220B),
+            fontSize = 7.sp,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Black,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 3.dp, bottom = 1.dp)
+        )
     }
 }
 

@@ -20,6 +20,10 @@ object AudioEngineBridge {
     var liveFftSpectrum: FloatArray? = null
         private set
 
+    @Volatile
+    var liveWaveform: FloatArray? = null
+        private set
+
     private var visualizer: Visualizer? = null
 
     fun onAudioSessionId(sessionId: Int) {
@@ -41,7 +45,17 @@ object AudioEngineBridge {
                             visualizer: Visualizer?,
                             waveform: ByteArray?,
                             samplingRate: Int
-                        ) = Unit
+                        ) {
+                            if (waveform != null && waveform.size >= 48) {
+                                val out = FloatArray(48)
+                                val step = waveform.size / 48
+                                for (i in 0 until 48) {
+                                    val unsigned = waveform[i * step].toInt() and 0xFF
+                                    out[i] = ((unsigned - 128f) / 128f).coerceIn(-1f, 1f)
+                                }
+                                liveWaveform = out
+                            }
+                        }
 
                         override fun onFftDataCapture(
                             visualizer: Visualizer?,
@@ -62,7 +76,7 @@ object AudioEngineBridge {
                         }
                     },
                     Visualizer.getMaxCaptureRate() / 2,
-                    false,
+                    true,
                     true
                 )
                 enabled = true
@@ -71,6 +85,7 @@ object AudioEngineBridge {
         } catch (_: Exception) {
             visualizer = null
             liveFftSpectrum = null
+            liveWaveform = null
         }
     }
 

@@ -1,41 +1,41 @@
 package com.woodamp.player.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.woodamp.player.model.EqPreset
+import com.woodamp.player.model.MiddleModuleMode
 import com.woodamp.player.model.PlayerUiState
 import com.woodamp.player.model.RepeatMode
+import com.woodamp.player.model.Track
 import kotlin.math.roundToInt
 
 /**
- * Single-screen, non-scrolling 1970s/80s Walnut & Chrome Hi-Fi Audio Stack.
- * All three decks fit on one screen; only the playlist list and preset chips scroll internally.
+ * Single-screen, non-scrolling 1970s/80s Walnut Wood-Grain & Chrome Modular Audio Stack.
+ * - Top: Main Stereo Receiver with 4 switchable vintage VFD visualizers
+ * - Middle: Fixed-size modular bay (206dp) that swaps cleanly between Equalizer GE-880 and Multi-Touch Turntable TT-880
+ * - Bottom: Rock Tuner & Playlist PL-880 (only internal track list scrolls)
+ * No top toast banner ever interrupts or shifts the layout.
  */
 @Composable
 fun WoodAmpScreen(
     state: PlayerUiState,
-    onPlayPause: () -> Unit,
     onPlay: () -> Unit,
     onPause: () -> Unit,
     onStop: () -> Unit,
@@ -46,7 +46,9 @@ fun WoodAmpScreen(
     onBalanceChange: (Float) -> Unit,
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
-    onToggleEqDeck: () -> Unit,
+    onCycleVisualizer: () -> Unit,
+    onSwapMiddleModule: () -> Unit,
+    onToggleMiddleDeck: () -> Unit,
     onTogglePlaylistDeck: () -> Unit,
     onToggleEqEnabled: () -> Unit,
     onToggleLoudness: () -> Unit,
@@ -55,14 +57,25 @@ fun WoodAmpScreen(
     onApplyPreset: (EqPreset) -> Unit,
     onResetFlat: () -> Unit,
     onSaveCustomPreset: (String) -> Unit,
+    // Multi-touch DJ Turntable callbacks
+    onScratchStart: () -> Unit,
+    onScratchDelta: (Float) -> Unit,
+    onScratchEnd: () -> Unit,
+    onDjPitchChange: (Float) -> Unit,
+    onDjBrakeChange: (Boolean) -> Unit,
+    onDjToggleLoop: () -> Unit,
+    onDjTriggerCue: () -> Unit,
+    onDjReset: () -> Unit,
+    // Playlist & Scan Picker callbacks
     onSelectTrack: (Int) -> Unit,
     onRemoveTrack: (Int) -> Unit,
     onPickFiles: () -> Unit,
     onScanDevice: () -> Unit,
+    onConfirmScanSelection: (List<Track>) -> Unit,
+    onDismissScanPicker: () -> Unit,
     onLoadRadio: () -> Unit,
     onLoadDemos: () -> Unit,
-    onSearchChange: (String) -> Unit,
-    onDismissBanner: () -> Unit
+    onSearchChange: (String) -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -71,7 +84,7 @@ fun WoodAmpScreen(
                 Brush.verticalGradient(
                     listOf(
                         WoodChromePalette.CabinetBackdrop,
-                        Color(0xFF281207),
+                        Color(0xFF281105),
                         WoodChromePalette.CabinetBackdrop
                     )
                 )
@@ -84,37 +97,6 @@ fun WoodAmpScreen(
                 .padding(horizontal = 6.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            // Optional compact VFD status toast
-            if (state.statusBanner != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(WoodChromePalette.VfdBgBottom)
-                        .border(1.dp, WoodChromePalette.VfdAmber, RoundedCornerShape(3.dp))
-                        .clickable(onClick = onDismissBanner)
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = state.statusBanner,
-                        color = WoodChromePalette.VfdAmber,
-                        fontSize = 9.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = "OK",
-                        color = WoodChromePalette.VfdCyan,
-                        fontSize = 8.5.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
             // DECK 1: MAIN STEREO RECEIVER / WINAMP TRANSPORT DECK
             MainTransportDeck(
                 state = state,
@@ -129,25 +111,53 @@ fun WoodAmpScreen(
                 onBalanceChange = onBalanceChange,
                 onToggleShuffle = onToggleShuffle,
                 onCycleRepeat = onCycleRepeat,
-                onToggleEqDeck = onToggleEqDeck,
+                onCycleVisualizer = onCycleVisualizer,
+                onToggleMiddleDeck = onToggleMiddleDeck,
                 onTogglePlaylistDeck = onTogglePlaylistDeck
             )
 
-            // DECK 2: 10-BAND GRAPHIC EQUALIZER COMPONENT
-            if (state.eqDeckExpanded) {
-                EqualizerDeck(
-                    state = state,
-                    onToggleEq = onToggleEqEnabled,
-                    onToggleLoudness = onToggleLoudness,
-                    onPreampChange = onPreampChange,
-                    onBandChange = onBandChange,
-                    onApplyPreset = onApplyPreset,
-                    onResetFlat = onResetFlat,
-                    onSaveCustomPreset = onSaveCustomPreset
-                )
+            // DECK 2: FIXED-SIZE MODULAR MIDDLE BAY (swaps cleanly between EQ GE-880 and DJ Turntable TT-880)
+            if (state.middleDeckExpanded) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(206.dp)
+                ) {
+                    when (state.middleModuleMode) {
+                        MiddleModuleMode.EQUALIZER -> {
+                            EqualizerDeck(
+                                state = state,
+                                onSwapModule = onSwapMiddleModule,
+                                onToggleEq = onToggleEqEnabled,
+                                onToggleLoudness = onToggleLoudness,
+                                onPreampChange = onPreampChange,
+                                onBandChange = onBandChange,
+                                onApplyPreset = onApplyPreset,
+                                onResetFlat = onResetFlat,
+                                onSaveCustomPreset = onSaveCustomPreset,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        MiddleModuleMode.TURNTABLE -> {
+                            TurntableDeck(
+                                state = state,
+                                onSwapModule = onSwapMiddleModule,
+                                onScratchStart = onScratchStart,
+                                onScratchDelta = onScratchDelta,
+                                onScratchEnd = onScratchEnd,
+                                onPitchChange = onDjPitchChange,
+                                onBrakeChange = onDjBrakeChange,
+                                onToggleLoop = onDjToggleLoop,
+                                onTriggerCue = onDjTriggerCue,
+                                onResetDj = onDjReset,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+                }
             }
 
-            // DECK 3: TUNER & PLAYLIST DECK (fills remaining screen height; internal LazyColumn scrolls)
+            // DECK 3: ROCK TUNER & PLAYLIST DECK (fills remaining screen height; internal LazyColumn scrolls)
             if (state.playlistDeckExpanded) {
                 PlaylistDeck(
                     state = state,
@@ -162,6 +172,14 @@ fun WoodAmpScreen(
                 )
             }
         }
+    }
+
+    if (state.showScanPicker) {
+        AudioScanPickerDialog(
+            candidates = state.scannedCandidates,
+            onConfirm = onConfirmScanSelection,
+            onDismiss = onDismissScanPicker
+        )
     }
 }
 
@@ -179,7 +197,8 @@ private fun MainTransportDeck(
     onBalanceChange: (Float) -> Unit,
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
-    onToggleEqDeck: () -> Unit,
+    onCycleVisualizer: () -> Unit,
+    onToggleMiddleDeck: () -> Unit,
     onTogglePlaylistDeck: () -> Unit
 ) {
     val track = state.currentTrack
@@ -190,7 +209,7 @@ private fun MainTransportDeck(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // Engraved Brand Nameplate + Winamp EQ/PL Toggle Buttons
+            // Engraved Brand Nameplate + VIS / MOD / PL Toggle Buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -198,17 +217,17 @@ private fun MainTransportDeck(
             ) {
                 Row(
                     verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Text(
                         text = "WOODAMP",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Black,
                         color = WoodChromePalette.WoodLegendBright,
-                        letterSpacing = 2.4.sp
+                        letterSpacing = 2.2.sp
                     )
                     Text(
-                        text = "HI-FI STEREO WA-880",
+                        text = "WA-880",
                         fontSize = 7.sp,
                         fontWeight = FontWeight.Bold,
                         color = WoodChromePalette.WoodLegendSubtle,
@@ -216,14 +235,23 @@ private fun MainTransportDeck(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     ChromeBevelButton(
-                        label = "EQ",
-                        onClick = onToggleEqDeck,
-                        isActive = state.eqDeckExpanded,
+                        label = "VIS",
+                        onClick = onCycleVisualizer,
+                        isActive = true,
+                        ledColor = WoodChromePalette.VfdAmber,
+                        showLed = true,
+                        fontSize = 7.5.sp,
+                        height = 23.dp
+                    )
+                    ChromeBevelButton(
+                        label = state.middleModuleMode.label,
+                        onClick = onToggleMiddleDeck,
+                        isActive = state.middleDeckExpanded,
                         ledColor = WoodChromePalette.VfdCyan,
                         showLed = true,
-                        fontSize = 8.sp,
+                        fontSize = 7.5.sp,
                         height = 23.dp
                     )
                     ChromeBevelButton(
@@ -232,13 +260,13 @@ private fun MainTransportDeck(
                         isActive = state.playlistDeckExpanded,
                         ledColor = WoodChromePalette.VfdAmber,
                         showLed = true,
-                        fontSize = 8.sp,
+                        fontSize = 7.5.sp,
                         height = 23.dp
                     )
                 }
             }
 
-            // Smoked-Glass VFD Display
+            // Smoked-Glass VFD Display with 4 Switchable 1970s/80s Visualizers
             VfdDisplayWindow(
                 trackTitle = track?.displayTitle ?: "WOODAMP WA-880 READY",
                 liveNowPlaying = state.liveNowPlaying,
@@ -251,8 +279,11 @@ private fun MainTransportDeck(
                 isPaused = state.isPaused,
                 eqEnabled = state.eqEnabled,
                 eqEngineLabel = state.eqEngineLabel,
+                visualizerMode = state.visualizerMode,
+                onCycleVisualizer = onCycleVisualizer,
                 spectrumBars = state.spectrumBars,
                 peakBars = state.peakBars,
+                waveformSamples = state.waveformSamples,
                 vuLeft = state.vuLeft,
                 vuRight = state.vuRight
             )
@@ -265,7 +296,7 @@ private fun MainTransportDeck(
                 onSeek = onSeek
             )
 
-            // Compact Single Row: Chrome Rotary Volume + Balance Knobs & Shuffle/Repeat Switches
+            // Chrome Rotary Volume + Balance Knobs & Shuffle/Repeat Switches
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,

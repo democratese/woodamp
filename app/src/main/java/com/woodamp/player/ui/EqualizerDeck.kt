@@ -44,6 +44,7 @@ import com.woodamp.player.model.WinampEqConfig
 @Composable
 fun EqualizerDeck(
     state: PlayerUiState,
+    onSwapModule: () -> Unit,
     onToggleEq: () -> Unit,
     onToggleLoudness: () -> Unit,
     onPreampChange: (Float) -> Unit,
@@ -55,24 +56,24 @@ fun EqualizerDeck(
 ) {
     var showSaveDialog by remember { mutableStateOf(false) }
 
-    HiFiStackDeck(modifier = modifier, woodSeed = 5) {
+    HiFiStackDeck(modifier = modifier, woodSeed = 5, fillVertical = true) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Compact Engraved Header + Switches
+            // Compact Engraved Header + Switches + Modular SWAP button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "GRAPHIC EQUALIZER GE-880",
+                        text = "EQUALIZER GE-880",
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Black,
                         color = WoodChromePalette.WoodLegendBright,
-                        letterSpacing = 1.1.sp
+                        letterSpacing = 0.8.sp
                     )
                     Text(
                         text = "${state.activePresetName.uppercase()} • ${state.eqEngineLabel}",
@@ -90,7 +91,7 @@ fun EqualizerDeck(
                         isActive = state.eqEnabled,
                         ledColor = WoodChromePalette.VfdGreen,
                         showLed = true,
-                        fontSize = 7.5.sp,
+                        fontSize = 7.sp,
                         height = 24.dp
                     )
                     ChromeBevelButton(
@@ -99,19 +100,28 @@ fun EqualizerDeck(
                         isActive = state.loudnessEnabled && state.eqEnabled,
                         ledColor = WoodChromePalette.VfdAmber,
                         showLed = true,
-                        fontSize = 7.5.sp,
+                        fontSize = 7.sp,
                         height = 24.dp
                     )
                     ChromeBevelButton(
                         label = "FLAT",
                         onClick = onResetFlat,
-                        fontSize = 7.5.sp,
+                        fontSize = 7.sp,
                         height = 24.dp
                     )
                     ChromeBevelButton(
                         label = "SAVE",
                         onClick = { showSaveDialog = true },
-                        fontSize = 7.5.sp,
+                        fontSize = 7.sp,
+                        height = 24.dp
+                    )
+                    ChromeBevelButton(
+                        label = "⇄ DJ",
+                        onClick = onSwapModule,
+                        isActive = true,
+                        ledColor = WoodChromePalette.VfdAmber,
+                        showLed = true,
+                        fontSize = 7.sp,
                         height = 24.dp
                     )
                 }
