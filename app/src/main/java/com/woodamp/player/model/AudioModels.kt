@@ -11,7 +11,8 @@ data class Track(
     val durationMs: Long = 0L,
     val bitrateKbps: Int = 320,
     val sampleRateKhz: Int = 44,
-    val isBuiltInDemo: Boolean = false
+    val isBuiltInDemo: Boolean = false,
+    val isLiveStream: Boolean = false
 ) {
     val displayTitle: String
         get() = if (artist.isNotBlank() && artist != "Unknown Artist") "$artist - $title" else title
@@ -81,6 +82,7 @@ data class PlayerUiState(
     val eqDeckExpanded: Boolean = true,
     val playlistDeckExpanded: Boolean = true,
     val searchQuery: String = "",
+    val liveNowPlaying: String? = null,
     val statusBanner: String? = null
 ) {
     val currentTrack: Track?

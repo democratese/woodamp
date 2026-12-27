@@ -3,64 +3,118 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WoodAmp WA-880 — 80s Woodgrain &amp; Chrome Audio Stack</title>
+  <title>WoodAmp WA-880 — 70s/80s Woodgrain &amp; Chrome Hi-Fi Stack</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     * { box-sizing: border-box; user-select: none; }
-    body {
-      background: radial-gradient(circle at top, #28150b 0%, #140a05 60%, #0b0502 100%);
-      color: #f3f6fa;
+    html, body {
+      height: 100%;
       margin: 0;
-      padding: 16px;
+      padding: 0;
+      overflow: hidden;
+      background: linear-gradient(180deg, #1a0b04 0%, #2a1308 50%, #150803 100%);
+      color: #f3f6fa;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
-    /* 1980s American Walnut Wood-Grain Cabinet */
+    .rack-root {
+      height: 100vh;
+      height: 100dvh;
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    /* Pronounced 1970s/80s Oiled American Walnut Cabinet (Top/Bottom Rails + Thick Side Cheeks) */
     .hifi-deck {
       position: relative;
       display: flex;
-      align-items: stretch;
-      border-radius: 10px;
+      flex-direction: column;
+      border-radius: 8px;
       overflow: hidden;
-      background: #231107;
-      border: 1px solid #6b3c1f;
-      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 220, 180, 0.2);
+      background: #230f05;
+      border: 1.5px solid #9c5523;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 224, 182, 0.35);
+      flex-shrink: 0;
+    }
+    .hifi-deck.grow {
+      flex: 1 1 0%;
+      min-height: 140px;
+      flex-shrink: 1;
     }
 
-    .wood-cheek {
-      width: 18px;
+    .wood-rail {
+      height: 8px;
+      width: 100%;
       flex-shrink: 0;
       background:
         repeating-linear-gradient(
-          92deg,
-          rgba(22, 9, 2, 0.35) 0px,
-          rgba(22, 9, 2, 0.35) 2px,
-          transparent 2px,
-          transparent 6px
+          3deg,
+          rgba(32, 11, 2, 0.65) 0px,
+          rgba(32, 11, 2, 0.65) 1.5px,
+          transparent 1.5px,
+          transparent 4.5px
         ),
         repeating-linear-gradient(
-          86deg,
-          rgba(148, 86, 42, 0.25) 0px,
-          rgba(148, 86, 42, 0.25) 3px,
-          transparent 3px,
-          transparent 9px
+          -2deg,
+          rgba(210, 134, 68, 0.32) 0px,
+          rgba(210, 134, 68, 0.32) 2px,
+          transparent 2px,
+          transparent 7px
         ),
-        linear-gradient(90deg, #1d0e06 0%, #4e2a14 35%, #6c3b1d 55%, #3d1f0e 80%, #1d0e06 100%);
-      box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.55);
+        linear-gradient(180deg, #c27838 0%, #8f4c1d 45%, #55280d 80%, #2d1206 100%);
+    }
+
+    .deck-mid {
+      display: flex;
+      align-items: stretch;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .wood-cheek {
+      width: 22px;
+      flex-shrink: 0;
+      background:
+        radial-gradient(ellipse 14px 48px at 55% 32%, transparent 45%, rgba(28, 10, 2, 0.55) 50%, transparent 56%),
+        radial-gradient(ellipse 9px 30px at 55% 32%, transparent 45%, rgba(28, 10, 2, 0.45) 52%, transparent 58%),
+        repeating-linear-gradient(
+          91deg,
+          rgba(28, 10, 2, 0.68) 0px,
+          rgba(28, 10, 2, 0.68) 2px,
+          transparent 2px,
+          transparent 5px
+        ),
+        repeating-linear-gradient(
+          87deg,
+          rgba(212, 136, 66, 0.35) 0px,
+          rgba(212, 136, 66, 0.35) 2.5px,
+          transparent 2.5px,
+          transparent 8px
+        ),
+        linear-gradient(90deg, #321507 0%, #8e4c1e 28%, #c27838 52%, #683312 76%, #2b1105 100%);
+      box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.5);
     }
 
     .chrome-divider {
       width: 3px;
       flex-shrink: 0;
-      background: linear-gradient(180deg, #f8fbff 0%, #9fa7b0 35%, #eef2f6 65%, #5b636d 100%);
+      background: linear-gradient(180deg, #ffffff 0%, #9fa7b0 35%, #eef2f6 65%, #5b636d 100%);
     }
 
-    /* Brushed Aluminum / Chrome Faceplate */
     .faceplate {
       flex: 1;
       min-width: 0;
+      min-height: 0;
       position: relative;
-      padding: 12px 14px;
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
       background:
         repeating-linear-gradient(
           180deg,
@@ -69,99 +123,72 @@
           rgba(0, 0, 0, 0.04) 1px,
           rgba(0, 0, 0, 0.04) 3px
         ),
-        linear-gradient(180deg, #e1e6ec 0%, #c3cad2 45%, #a2aab4 100%);
-      border-top: 2px solid #f7faff;
-      border-bottom: 2px solid #484f57;
-      color: #191d22;
+        linear-gradient(180deg, #e2e7ed 0%, #c3cad2 45%, #a1a9b3 100%);
+      border-top: 1.5px solid #f7faff;
+      border-bottom: 1.5px solid #484f57;
+      color: #171b20;
     }
 
-    /* Corner Phillips Mounting Screws */
     .screw {
       position: absolute;
-      width: 9px;
-      height: 9px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: radial-gradient(circle at 30% 30%, #f5f8fc 0%, #99a2ac 60%, #444b53 100%);
       border: 1px solid #2d333a;
-      box-shadow: inset 0 1px 1px rgba(255,255,255,0.6), 0 1px 1px rgba(0,0,0,0.4);
     }
-    .screw::after {
-      content: "";
-      position: absolute;
-      top: 50%;
-      left: 1px;
-      right: 1px;
-      height: 1.5px;
-      background: #2b3036;
-      transform: translateY(-50%) rotate(42deg);
-    }
-    .screw.tl { top: 5px; left: 5px; }
-    .screw.tr { top: 5px; right: 5px; }
-    .screw.bl { bottom: 5px; left: 5px; }
-    .screw.br { bottom: 5px; right: 5px; }
+    .screw.tl { top: 3px; left: 3px; }
+    .screw.tr { top: 3px; right: 3px; }
+    .screw.bl { bottom: 3px; left: 3px; }
+    .screw.br { bottom: 3px; right: 3px; }
 
-    /* Recessed Smoked-Glass VFD Display */
     .vfd-window {
       background: linear-gradient(180deg, #050a08 0%, #0d1915 100%);
-      border: 2px solid #23292f;
-      border-radius: 6px;
-      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.65);
-      padding: 10px 12px;
+      border: 1.5px solid #23292f;
+      border-radius: 5px;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.6);
+      padding: 6px 8px;
       color: #32f5c8;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
-    /* Tactile Beveled Chrome Push-Buttons */
     .chrome-btn {
-      position: relative;
       display: inline-flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
-      padding: 6px 10px;
-      border-radius: 5px;
+      gap: 1.5px;
+      padding: 3px 7px;
+      border-radius: 4px;
       border: 1px solid #353b42;
       background: linear-gradient(180deg, #fafdff 0%, #dce2e8 28%, #b3bcc6 72%, #7e8791 100%);
       color: #171b20;
       font-weight: 800;
-      font-size: 11px;
-      letter-spacing: 0.4px;
+      font-size: 10px;
       cursor: pointer;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.95),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.3),
-        0 3px 5px rgba(0, 0, 0, 0.35);
-      transition: transform 0.06s ease, box-shadow 0.06s ease;
-    }
-    .chrome-btn:hover {
-      background: linear-gradient(180deg, #ffffff 0%, #e5ebf1 28%, #bfc7d0 72%, #8a939d 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 3px rgba(0, 0, 0, 0.35);
     }
     .chrome-btn:active {
       transform: translateY(1px);
       background: linear-gradient(180deg, #7e8791 0%, #aeb7c0 50%, #d4dbe2 100%);
-      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
     }
 
     .led {
-      width: 14px;
-      height: 3.5px;
-      border-radius: 2px;
+      width: 11px;
+      height: 2.5px;
+      border-radius: 1.5px;
       background: #363c42;
-      box-shadow: inset 0 1px 1px rgba(0,0,0,0.6);
-      transition: background 0.12s, box-shadow 0.12s;
     }
-    .led.green { background: #44e87a; box-shadow: 0 0 7px #44e87a; }
-    .led.amber { background: #ffb84d; box-shadow: 0 0 7px #ffb84d; }
-    .led.cyan  { background: #32f5c8; box-shadow: 0 0 7px #32f5c8; }
+    .led.green { background: #44e87a; box-shadow: 0 0 6px #44e87a; }
+    .led.amber { background: #ffb84d; box-shadow: 0 0 6px #ffb84d; }
+    .led.cyan  { background: #32f5c8; box-shadow: 0 0 6px #32f5c8; }
 
-    /* Custom Chrome Range Slider (Seek Bar) */
     input[type="range"].chrome-seek {
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
-      height: 8px;
-      border-radius: 4px;
+      height: 6px;
+      border-radius: 3px;
       background: #14191d;
       border: 1px solid rgba(255, 255, 255, 0.55);
       outline: none;
@@ -169,29 +196,33 @@
     }
     input[type="range"].chrome-seek::-webkit-slider-thumb {
       -webkit-appearance: none;
-      appearance: none;
-      width: 24px;
-      height: 16px;
+      width: 20px;
+      height: 12px;
       border-radius: 3px;
       background: linear-gradient(180deg, #f8fbff 0%, #cfd6de 45%, #7a838d 100%);
       border: 1px solid #2c3138;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.7);
       cursor: pointer;
     }
 
-    /* Vertical EQ Fader Column */
+    /* Full-width non-scrolling 11-fader row */
+    .faders-grid {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      gap: 2px;
+    }
     .fader-col {
+      flex: 1 1 0%;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      width: 34px;
-      flex-shrink: 0;
+      gap: 1px;
     }
     .fader-track-wrap {
       position: relative;
-      width: 28px;
-      height: 118px;
+      width: 100%;
+      height: 74px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -200,50 +231,47 @@
     }
     .fader-slot {
       position: relative;
-      width: 6px;
-      height: 104px;
+      width: 5px;
+      height: 64px;
       background: #12171b;
-      border-radius: 3px;
-      box-shadow: inset 0 1px 4px rgba(0,0,0,0.9), 0 1px 0 rgba(255,255,255,0.65);
+      border-radius: 2px;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.9), 0 1px 0 rgba(255,255,255,0.6);
     }
     .fader-fill {
       position: absolute;
       left: 1px;
       right: 1px;
       background: #32f5c8;
-      border-radius: 1px;
     }
     .fader-cap {
       position: absolute;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: 24px;
-      height: 14px;
-      border-radius: 3px;
+      width: 85%;
+      max-width: 22px;
+      height: 11px;
+      border-radius: 2px;
       background: linear-gradient(180deg, #fafdff 0%, #d4dbe2 35%, #7e8791 75%, #c8d0d8 100%);
       border: 1px solid #2b3036;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.5);
       pointer-events: none;
     }
     .fader-cap::after {
       content: "";
       position: absolute;
-      left: 3px;
-      right: 3px;
+      left: 2px;
+      right: 2px;
       top: 50%;
       height: 2px;
       transform: translateY(-50%);
       background: #ffb84d;
     }
 
-    /* Chrome Rotary Knob */
     .knob-ring {
-      width: 50px;
-      height: 50px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       background: conic-gradient(#6c747e, #f4f7fb, #adb6c0, #393f46, #dce2e8, #6c747e);
       border: 1.5px solid #2a2f35;
-      box-shadow: 0 4px 8px rgba(0,0,0,0.45), inset 0 1px 1px rgba(255,255,255,0.75);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -252,32 +280,35 @@
     }
     .knob-cap {
       position: relative;
-      width: 38px;
-      height: 38px;
+      width: 27px;
+      height: 27px;
       border-radius: 50%;
       background: radial-gradient(circle at 30% 30%, #f8fbff 0%, #bec6cf 65%, #767f89 100%);
-      border: 1px solid #59616a;
     }
     .knob-pointer {
       position: absolute;
-      top: 3px;
+      top: 2px;
       left: 50%;
-      width: 3px;
-      height: 12px;
-      margin-left: -1.5px;
-      border-radius: 2px;
+      width: 2.5px;
+      height: 9px;
+      margin-left: -1.25px;
+      border-radius: 1.5px;
       background: #ffb84d;
-      box-shadow: 0 0 4px rgba(255, 184, 77, 0.8);
     }
 
+    .playlist-scroll {
+      flex: 1 1 0%;
+      min-height: 0;
+      overflow-y: auto;
+    }
     .playlist-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 5px 8px;
-      border-radius: 3px;
+      padding: 4px 6px;
+      border-radius: 2px;
       cursor: pointer;
-      font-size: 12px;
+      font-size: 11px;
     }
     .playlist-row:hover { background: rgba(50, 245, 200, 0.08); }
     .playlist-row.active {
@@ -288,199 +319,163 @@
   </style>
 </head>
 <body>
-  <div class="max-w-xl mx-auto space-y-3">
-    <!-- ========================================================= -->
-    <!-- DECK 1: MAIN STEREO RECEIVER / WINAMP TRANSPORT DECK      -->
-    <!-- ========================================================= -->
+  <div class="rack-root">
+    <!-- DECK 1: MAIN STEREO RECEIVER -->
     <div class="hifi-deck">
-      <div class="wood-cheek"></div>
-      <div class="chrome-divider"></div>
-      <div class="faceplate space-y-3">
-        <span class="screw tl"></span><span class="screw tr"></span>
-        <span class="screw bl"></span><span class="screw br"></span>
+      <div class="wood-rail"></div>
+      <div class="deck-mid">
+        <div class="wood-cheek"></div>
+        <div class="chrome-divider"></div>
+        <div class="faceplate">
+          <span class="screw tl"></span><span class="screw tr"></span>
+          <span class="screw bl"></span><span class="screw br"></span>
 
-        <!-- Engraved Brand Nameplate + EQ / PL Toggles -->
-        <div class="flex items-center justify-between gap-2 px-1">
-          <div>
-            <div class="text-sm font-black tracking-[0.22em] text-[#171b20]">WOODAMP</div>
-            <div class="text-[10px] font-bold tracking-wider text-[#434a54]">HI-FI STEREO AUDIO DECK • MODEL WA-880</div>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button id="toggleEqDeckBtn" class="chrome-btn !py-1 !px-2.5">
-              <span id="eqDeckLed" class="led cyan"></span>
-              <span>EQ</span>
-            </button>
-            <button id="togglePlDeckBtn" class="chrome-btn !py-1 !px-2.5">
-              <span id="plDeckLed" class="led amber"></span>
-              <span>PL</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Smoked-Glass VFD Display -->
-        <div class="vfd-window space-y-2">
-          <div class="flex items-center justify-between gap-3">
-            <div>
-              <div class="flex items-center gap-1.5 text-[10px] text-[#ffb84d] font-bold">
-                <span id="playDot" class="inline-block w-2 h-2 rounded-full bg-[#ff4b3e]"></span>
-                <span id="playStatusText">STOP</span>
-              </div>
-              <div id="timeDisplay" class="text-2xl font-extrabold tracking-widest text-[#32f5c8]">00:00</div>
+          <div class="flex items-center justify-between gap-2 px-1">
+            <div class="flex items-baseline gap-2">
+              <span class="text-xs font-black tracking-[0.2em]">WOODAMP</span>
+              <span class="text-[9px] font-bold tracking-wider text-[#434a54]">HI-FI STEREO WA-880</span>
             </div>
-            <div class="flex-1 min-w-0">
-              <div id="trackTitle" class="text-xs font-bold text-[#ffb84d] truncate">WoodAmp Hi-Fi Lab - Midnight Walnut (80s Synth)</div>
-              <div class="flex flex-wrap gap-1 mt-1">
-                <span class="px-1.5 py-0.5 text-[10px] rounded bg-[#123028] border border-[#32f5c8]/50 text-[#32f5c8]">1411KBPS</span>
-                <span class="px-1.5 py-0.5 text-[10px] rounded bg-[#123028] border border-[#32f5c8]/50 text-[#32f5c8]">44KHZ</span>
-                <span class="px-1.5 py-0.5 text-[10px] rounded bg-[#123028] border border-[#32f5c8]/50 text-[#32f5c8]">STEREO</span>
-                <span id="eqBadge" class="px-1.5 py-0.5 text-[10px] rounded bg-[#123028] border border-[#32f5c8]/50 text-[#32f5c8]">10-BAND DSP</span>
+            <div class="flex items-center gap-1">
+              <button id="toggleEqDeckBtn" class="chrome-btn"><span id="eqDeckLed" class="led cyan"></span><span>EQ</span></button>
+              <button id="togglePlDeckBtn" class="chrome-btn"><span id="plDeckLed" class="led amber"></span><span>PL</span></button>
+            </div>
+          </div>
+
+          <div class="vfd-window space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1 text-[9px] text-[#ffb84d] font-bold">
+                  <span id="playDot" class="inline-block w-1.5 h-1.5 rounded-full bg-[#ff4b3e]"></span>
+                  <span id="playStatusText">STOP</span>
+                </div>
+                <div id="timeDisplay" class="text-xl font-extrabold tracking-widest text-[#32f5c8] leading-none">00:00</div>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div id="trackTitle" class="text-[11px] font-bold text-[#ffb84d] truncate">SomaFM - Left Coast 70s (Classic 70s Rock)</div>
+                <div class="flex flex-wrap gap-1 mt-0.5">
+                  <span id="sourceBadge" class="px-1 text-[9px] rounded bg-[#123028] border border-[#ffb84d]/60 text-[#ffb84d]">FM STREAM</span>
+                  <span class="px-1 text-[9px] rounded bg-[#123028] border border-[#32f5c8]/50 text-[#32f5c8]">44KHZ</span>
+                  <span class="px-1 text-[9px] rounded bg-[#123028] border border-[#32f5c8]/50 text-[#32f5c8]">STEREO</span>
+                  <span id="eqBadge" class="px-1 text-[9px] rounded bg-[#123028] border border-[#32f5c8]/50 text-[#32f5c8]">10-BAND DSP</span>
+                </div>
               </div>
             </div>
-          </div>
 
-          <!-- 16-Band LED Spectrum Analyzer Canvas -->
-          <canvas id="spectrumCanvas" width="520" height="58" class="w-full h-[54px] block"></canvas>
+            <canvas id="spectrumCanvas" width="480" height="36" class="w-full h-[30px] block"></canvas>
 
-          <!-- Dual Stereo L / R VU Meters -->
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="text-[10px] font-bold text-[#ffb84d] w-2">L</span>
-              <canvas id="vuLeftCanvas" width="480" height="8" class="flex-1 h-[7px] block"></canvas>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="text-[10px] font-bold text-[#ffb84d] w-2">R</span>
-              <canvas id="vuRightCanvas" width="480" height="8" class="flex-1 h-[7px] block"></canvas>
-            </div>
-          </div>
-        </div>
-
-        <!-- Chrome Seek Bar -->
-        <input id="seekBar" type="range" min="0" max="1000" value="0" class="chrome-seek" />
-
-        <!-- Knurled Chrome Rotary Knobs + Shuffle/Repeat -->
-        <div class="flex items-center justify-between gap-2 px-1">
-          <div class="flex items-center gap-5">
-            <div class="flex flex-col items-center gap-1">
-              <span class="text-[10px] font-extrabold tracking-wider text-[#262b31]">VOLUME</span>
-              <div id="volKnob" class="knob-ring" title="Drag vertically to adjust volume (double-click to reset)">
-                <div id="volCap" class="knob-cap"><div class="knob-pointer"></div></div>
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[8px] font-bold text-[#ffb84d] w-2">L</span>
+                <canvas id="vuLeftCanvas" width="460" height="5" class="flex-1 h-[4px] block"></canvas>
               </div>
-              <span id="volReadout" class="text-[10px] font-mono font-bold text-[#3f4650]">85%</span>
-            </div>
-            <div class="flex flex-col items-center gap-1">
-              <span class="text-[10px] font-extrabold tracking-wider text-[#262b31]">BALANCE</span>
-              <div id="balKnob" class="knob-ring" title="Drag vertically to adjust L/R balance (double-click to center)">
-                <div id="balCap" class="knob-cap"><div class="knob-pointer"></div></div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[8px] font-bold text-[#ffb84d] w-2">R</span>
+                <canvas id="vuRightCanvas" width="460" height="5" class="flex-1 h-[4px] block"></canvas>
               </div>
-              <span id="balReadout" class="text-[10px] font-mono font-bold text-[#3f4650]">CTR</span>
             </div>
           </div>
 
-          <div class="flex flex-col items-end gap-1.5">
-            <div class="flex items-center gap-1.5">
-              <button id="shufBtn" class="chrome-btn !py-1 !px-2.5">
-                <span id="shufLed" class="led"></span>
-                <span>SHUF</span>
-              </button>
-              <button id="repBtn" class="chrome-btn !py-1 !px-2.5">
-                <span id="repLed" class="led amber"></span>
-                <span id="repText">REP ALL</span>
-              </button>
+          <input id="seekBar" type="range" min="0" max="1000" value="0" class="chrome-seek" />
+
+          <div class="flex items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-4">
+              <div class="flex items-center gap-1.5">
+                <div id="volKnob" class="knob-ring"><div id="volCap" class="knob-cap"><div class="knob-pointer"></div></div></div>
+                <div>
+                  <div class="text-[9px] font-black">VOL</div>
+                  <div id="volReadout" class="text-[9px] font-mono font-bold text-[#3f4650]">85%</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <div id="balKnob" class="knob-ring"><div id="balCap" class="knob-cap"><div class="knob-pointer"></div></div></div>
+                <div>
+                  <div class="text-[9px] font-black">BAL</div>
+                  <div id="balReadout" class="text-[9px] font-mono font-bold text-[#3f4650]">CTR</div>
+                </div>
+              </div>
             </div>
-            <span class="text-[10px] font-mono text-[#434a54]">DRAG KNOBS • DBL-CLICK RESET</span>
+            <div class="flex items-center gap-1">
+              <button id="shufBtn" class="chrome-btn"><span id="shufLed" class="led"></span><span>SHUF</span></button>
+              <button id="repBtn" class="chrome-btn"><span id="repLed" class="led amber"></span><span id="repText">REP ALL</span></button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-6 gap-1">
+            <button id="prevBtn" class="chrome-btn text-xs py-1.5">⏮</button>
+            <button id="playBtn" class="chrome-btn text-xs py-1"><span id="playLed" class="led"></span><span>▶</span></button>
+            <button id="pauseBtn" class="chrome-btn text-xs py-1"><span id="pauseLed" class="led"></span><span>⏸</span></button>
+            <button id="stopBtn" class="chrome-btn text-xs py-1.5">⏹</button>
+            <button id="nextBtn" class="chrome-btn text-xs py-1.5">⏭</button>
+            <button id="ejectBtn" class="chrome-btn text-xs py-1.5">⏏</button>
+            <input id="fileInput" type="file" accept="audio/*" multiple class="hidden" />
           </div>
         </div>
-
-        <!-- Classic Winamp 6-Button Chrome Transport Deck -->
-        <div class="grid grid-cols-6 gap-1.5">
-          <button id="prevBtn" class="chrome-btn text-sm">⏮</button>
-          <button id="playBtn" class="chrome-btn text-sm">
-            <span id="playLed" class="led"></span>
-            <span>▶</span>
-          </button>
-          <button id="pauseBtn" class="chrome-btn text-sm">
-            <span id="pauseLed" class="led"></span>
-            <span>⏸</span>
-          </button>
-          <button id="stopBtn" class="chrome-btn text-sm">⏹</button>
-          <button id="nextBtn" class="chrome-btn text-sm">⏭</button>
-          <button id="ejectBtn" class="chrome-btn text-sm" title="Load local MP3/WAV audio files">⏏</button>
-          <input id="fileInput" type="file" accept="audio/*" multiple class="hidden" />
-        </div>
+        <div class="chrome-divider"></div>
+        <div class="wood-cheek"></div>
       </div>
-      <div class="chrome-divider"></div>
-      <div class="wood-cheek"></div>
+      <div class="wood-rail"></div>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- DECK 2: 10-BAND GRAPHIC EQUALIZER COMPONENT               -->
-    <!-- ========================================================= -->
+    <!-- DECK 2: 10-BAND GRAPHIC EQUALIZER -->
     <div id="eqDeck" class="hifi-deck">
-      <div class="wood-cheek"></div>
-      <div class="chrome-divider"></div>
-      <div class="faceplate space-y-2.5">
-        <span class="screw tl"></span><span class="screw tr"></span>
-        <span class="screw bl"></span><span class="screw br"></span>
+      <div class="wood-rail"></div>
+      <div class="deck-mid">
+        <div class="wood-cheek"></div>
+        <div class="chrome-divider"></div>
+        <div class="faceplate">
+          <span class="screw tl"></span><span class="screw tr"></span>
+          <span class="screw bl"></span><span class="screw br"></span>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
-          <div>
-            <div class="text-xs font-black tracking-[0.14em] text-[#171b20]">GRAPHIC EQUALIZER GE-880</div>
-            <div id="presetLabel" class="text-[10px] font-mono font-bold text-[#434a54]">PRESET: 80S HI-FI • 10-BAND DSP</div>
+          <div class="flex items-center justify-between gap-2 px-1">
+            <div>
+              <div class="text-[10px] font-black tracking-[0.12em]">GRAPHIC EQUALIZER GE-880</div>
+              <div id="presetLabel" class="text-[9px] font-mono font-bold text-[#434a54]">80S HI-FI • 10-BAND DSP</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button id="eqOnBtn" class="chrome-btn"><span id="eqOnLed" class="led green"></span><span>ON</span></button>
+              <button id="loudBtn" class="chrome-btn"><span id="loudLed" class="led amber"></span><span>LOUD</span></button>
+              <button id="flatBtn" class="chrome-btn">FLAT</button>
+            </div>
           </div>
-          <div class="flex items-center gap-1">
-            <button id="eqOnBtn" class="chrome-btn !py-1 !px-2">
-              <span id="eqOnLed" class="led green"></span>
-              <span>ON</span>
-            </button>
-            <button id="loudBtn" class="chrome-btn !py-1 !px-2">
-              <span id="loudLed" class="led amber"></span>
-              <span>LOUD</span>
-            </button>
-            <button id="flatBtn" class="chrome-btn !py-1 !px-2">FLAT</button>
+
+          <div class="vfd-window !p-1">
+            <canvas id="eqCurveCanvas" width="480" height="32" class="w-full h-[26px] block"></canvas>
           </div>
+
+          <div id="presetStrip" class="flex items-center gap-1 overflow-x-auto pb-0.5"></div>
+
+          <div id="fadersContainer" class="faders-grid"></div>
         </div>
-
-        <!-- Live Winamp EQ Frequency Response Curve Window -->
-        <div class="vfd-window !p-1.5">
-          <canvas id="eqCurveCanvas" width="520" height="54" class="w-full h-[48px] block"></canvas>
-        </div>
-
-        <!-- Horizontal Chrome Preset Strip -->
-        <div id="presetStrip" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
-
-        <!-- Preamp + 10-Band Vertical Chrome Faders -->
-        <div id="fadersContainer" class="flex items-center gap-1 overflow-x-auto py-1"></div>
-
-        <div class="text-center text-[10px] font-mono text-[#434a54]">
-          DRAG ANY CHROME FADER TO SHAPE AUDIO LIVE • DOUBLE-CLICK TO ZERO (0 dB)
-        </div>
+        <div class="chrome-divider"></div>
+        <div class="wood-cheek"></div>
       </div>
-      <div class="chrome-divider"></div>
-      <div class="wood-cheek"></div>
+      <div class="wood-rail"></div>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- DECK 3: WINAMP PLAYLIST DECK                              -->
-    <!-- ========================================================= -->
-    <div id="plDeck" class="hifi-deck">
-      <div class="wood-cheek"></div>
-      <div class="chrome-divider"></div>
-      <div class="faceplate space-y-2.5">
-        <span class="screw tl"></span><span class="screw tr"></span>
-        <span class="screw bl"></span><span class="screw br"></span>
+    <!-- DECK 3: TUNER & PLAYLIST (fills remaining height; ONLY inner list scrolls) -->
+    <div id="plDeck" class="hifi-deck grow">
+      <div class="wood-rail"></div>
+      <div class="deck-mid">
+        <div class="wood-cheek"></div>
+        <div class="chrome-divider"></div>
+        <div class="faceplate">
+          <span class="screw tl"></span><span class="screw tr"></span>
+          <span class="screw bl"></span><span class="screw br"></span>
 
-        <div class="flex items-center justify-between gap-2 px-1">
-          <div>
-            <div class="text-xs font-black tracking-[0.14em] text-[#171b20]">PLAYLIST DECK PL-880</div>
-            <div id="trackCountLabel" class="text-[10px] font-mono font-bold text-[#434a54]">3 TRACKS LOADED</div>
+          <div class="flex items-center justify-between gap-2 px-1 shrink-0">
+            <div>
+              <div class="text-[10px] font-black tracking-[0.12em]">TUNER &amp; PLAYLIST PL-880</div>
+              <div id="trackCountLabel" class="text-[9px] font-mono font-bold text-[#434a54]">10 STATIONS / TRACKS</div>
+            </div>
+            <button id="addFilesBtn" class="chrome-btn">+ ADD AUDIO</button>
           </div>
-          <button id="addFilesBtn" class="chrome-btn !py-1 !px-2.5">+ ADD LOCAL AUDIO</button>
-        </div>
 
-        <div id="playlistBox" class="vfd-window !p-1.5 space-y-0.5 max-h-40 overflow-y-auto"></div>
+          <div id="playlistBox" class="vfd-window !p-1 space-y-0.5 playlist-scroll"></div>
+        </div>
+        <div class="chrome-divider"></div>
+        <div class="wood-cheek"></div>
       </div>
-      <div class="chrome-divider"></div>
-      <div class="wood-cheek"></div>
+      <div class="wood-rail"></div>
     </div>
   </div>
 
@@ -496,15 +491,21 @@
       { name: "Bass Boost", preamp: 2, bands: [8.5, 7, 5, 2.5, 0.5, 0, 0, 0, 0, 0] },
       { name: "Club", preamp: 0, bands: [0, 0, 3, 4, 4, 4, 2.5, 0, 0, 0] },
       { name: "Techno", preamp: 1, bands: [5.5, 4, 0, -3, -2.5, 0, 5, 6, 6, 5.5] },
-      { name: "Vocal", preamp: 0.5, bands: [-3, -2.5, -1, 2.5, 5.5, 5.5, 3, 0.5, -1.5, -2.5] },
-      { name: "Classical", preamp: 0, bands: [0, 0, 0, 0, 0, 0, -3.5, -3.5, -3.5, -5] }
+      { name: "Vocal", preamp: 0.5, bands: [-3, -2.5, -1, 2.5, 5.5, 5.5, 3, 0.5, -1.5, -2.5] }
     ];
 
     const state = {
       tracks: [
-        { title: "WoodAmp Hi-Fi Lab - Midnight Walnut (80s Synth)", duration: 16, mode: 0, url: null },
-        { title: "WoodAmp Hi-Fi Lab - Chrome Pulse (Sub-Bass Test)", duration: 14, mode: 1, url: null },
-        { title: "WoodAmp Hi-Fi Lab - Analog Horizon (Full Spectrum)", duration: 16, mode: 2, url: null }
+        { title: "SomaFM - Left Coast 70s (Classic 70s Rock)", isLive: true, url: "https://ice1.somafm.com/seventies-128-mp3" },
+        { title: "SomaFM - Vaporwaves (80s Retro Synth)", isLive: true, url: "https://ice1.somafm.com/vaporwaves-128-mp3" },
+        { title: "SomaFM - Groove Salad (Chill & Ambient)", isLive: true, url: "https://ice1.somafm.com/groovesalad-128-mp3" },
+        { title: "Radio Paradise - Main Mix (Eclectic Hi-Fi)", isLive: true, url: "https://stream.radioparadise.com/mp3-128" },
+        { title: "SomaFM - Secret Agent (Vintage Lounge)", isLive: true, url: "https://ice1.somafm.com/secretagent-128-mp3" },
+        { title: "SomaFM - DEF CON Radio (Electronic)", isLive: true, url: "https://ice1.somafm.com/defcon-128-mp3" },
+        { title: "SomaFM - Drone Zone (Deep Space)", isLive: true, url: "https://ice1.somafm.com/dronezone-128-mp3" },
+        { title: "WoodAmp Demo - Midnight Walnut (80s Synth)", duration: 16, mode: 0, url: null },
+        { title: "WoodAmp Demo - Chrome Pulse (Sub-Bass Test)", duration: 14, mode: 1, url: null },
+        { title: "WoodAmp Demo - Analog Horizon (Hi-Fi Sweep)", duration: 16, mode: 2, url: null }
       ],
       currentIdx: 0,
       isPlaying: false,
@@ -523,24 +524,11 @@
       peaks: new Array(16).fill(0)
     };
 
-    // Web Audio Graph: Source -> PreampGain -> 10 BiquadFilters -> Loudness -> StereoPanner -> MasterGain -> Analyser -> Destination
-    let audioCtx = null;
-    let preampNode = null;
-    let eqNodes = [];
-    let loudnessNode = null;
-    let pannerNode = null;
-    let masterGain = null;
-    let analyser = null;
-    let currentSource = null;
-    let currentAudioEl = null;
-    let synthStartTime = 0;
-    let synthPauseOffset = 0;
+    let audioCtx = null, preampNode = null, eqNodes = [], loudnessNode = null, pannerNode = null, masterGain = null, analyser = null;
+    let currentSource = null, currentAudioEl = null, synthStartTime = 0, synthPauseOffset = 0, tick = 0;
 
     function ensureAudioContext() {
-      if (audioCtx) {
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        return;
-      }
+      if (audioCtx) { if (audioCtx.state === "suspended") audioCtx.resume(); return; }
       const AC = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AC();
       preampNode = audioCtx.createGain();
@@ -558,188 +546,108 @@
       masterGain = audioCtx.createGain();
       analyser = audioCtx.createAnalyser();
       analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.78;
 
       let prev = preampNode;
-      for (const node of eqNodes) {
-        prev.connect(node);
-        prev = node;
-      }
+      for (const n of eqNodes) { prev.connect(n); prev = n; }
       prev.connect(loudnessNode);
-      if (pannerNode) {
-        loudnessNode.connect(pannerNode);
-        pannerNode.connect(masterGain);
-      } else {
-        loudnessNode.connect(masterGain);
-      }
+      if (pannerNode) { loudnessNode.connect(pannerNode); pannerNode.connect(masterGain); }
+      else { loudnessNode.connect(masterGain); }
       masterGain.connect(analyser);
       analyser.connect(audioCtx.destination);
-
       applyAudioParams();
     }
 
     function applyAudioParams() {
       if (!audioCtx) return;
-      const preampGain = state.eqEnabled ? Math.pow(10, state.preamp / 20) : 1.0;
-      preampNode.gain.setTargetAtTime(preampGain, audioCtx.currentTime, 0.02);
-      eqNodes.forEach((node, i) => {
-        node.gain.setTargetAtTime(state.eqEnabled ? state.bands[i] : 0, audioCtx.currentTime, 0.02);
-      });
+      preampNode.gain.setTargetAtTime(state.eqEnabled ? Math.pow(10, state.preamp / 20) : 1, audioCtx.currentTime, 0.02);
+      eqNodes.forEach((n, i) => n.gain.setTargetAtTime(state.eqEnabled ? state.bands[i] : 0, audioCtx.currentTime, 0.02));
       loudnessNode.gain.setTargetAtTime(state.eqEnabled && state.loudness ? 4.5 : 0, audioCtx.currentTime, 0.02);
       if (pannerNode) pannerNode.pan.setTargetAtTime(state.balance, audioCtx.currentTime, 0.02);
       masterGain.gain.setTargetAtTime(state.volume, audioCtx.currentTime, 0.02);
+      if (currentAudioEl) currentAudioEl.volume = state.volume;
     }
 
     function createSynthBuffer(mode, durationSec) {
-      const sr = audioCtx.sampleRate;
-      const len = sr * durationSec;
-      const buf = audioCtx.createBuffer(2, len, sr);
-      const L = buf.getChannelData(0);
-      const R = buf.getChannelData(1);
-      const chords = mode === 0
-        ? [[110, 220, 261.63, 329.63, 440], [87.31, 174.61, 220, 261.63, 349.23], [130.81, 261.63, 329.63, 392, 523.25], [98, 196, 246.94, 293.66, 392]]
-        : mode === 1
-        ? [[55, 110, 164.81, 329.63, 659.25], [65.41, 130.81, 196, 392, 783.99], [73.42, 146.83, 220, 440, 880], [61.74, 123.47, 185, 369.99, 739.99]]
-        : [[82.41, 164.81, 246.94, 493.88, 987.77], [98, 196, 293.66, 587.33, 1174.66], [110, 220, 329.63, 659.25, 1318.51], [123.47, 246.94, 369.99, 739.99, 1479.98]];
-
+      const sr = audioCtx.sampleRate, len = sr * durationSec, buf = audioCtx.createBuffer(2, len, sr);
+      const L = buf.getChannelData(0), R = buf.getChannelData(1);
+      const chords = [[110, 220, 261.63, 329.63, 440], [87.31, 174.61, 220, 261.63, 349.23], [130.81, 261.63, 329.63, 392, 523.25], [98, 196, 246.94, 293.66, 392]];
       for (let i = 0; i < len; i++) {
-        const t = i / sr;
-        const c = chords[Math.floor(t / 2) % chords.length];
-        const beat = (t * 4) % 1;
-        const kickEnv = beat < 0.18 ? 1 - beat / 0.18 : 0;
-        const bass = Math.sin(2 * Math.PI * c[0] * t) * 0.30 + Math.sin(2 * Math.PI * (52 + 70 * kickEnv * kickEnv) * t) * kickEnv * 0.25;
-        const arpIdx = Math.floor(t * 8) % c.length;
-        const arpEnv = 1 - ((t * 8) % 1) * 0.65;
-        const arp = (Math.sin(2 * Math.PI * c[arpIdx] * t) + 0.32 * Math.sin(4 * Math.PI * c[arpIdx] * t)) * 0.16 * arpEnv;
-        const padL = Math.sin(2 * Math.PI * c[3] * 1.003 * t) * 0.12 + Math.sin(4 * Math.PI * c[4] * t) * 0.05;
-        const padR = Math.sin(2 * Math.PI * c[3] * 0.997 * t) * 0.12 + Math.sin(4 * Math.PI * c[4] * t) * 0.05;
-        const fade = t < 0.2 ? t / 0.2 : t > durationSec - 0.3 ? (durationSec - t) / 0.3 : 1;
-        L[i] = Math.max(-0.92, Math.min(0.92, (bass + arp + padL) * fade));
-        R[i] = Math.max(-0.92, Math.min(0.92, (bass + arp * 0.92 + padR) * fade));
+        const t = i / sr, c = chords[Math.floor(t / 2) % chords.length];
+        const beat = (t * 4) % 1, kick = beat < 0.18 ? 1 - beat / 0.18 : 0;
+        const bass = Math.sin(2 * Math.PI * c[0] * t) * 0.3 + Math.sin(2 * Math.PI * (52 + 70 * kick * kick) * t) * kick * 0.25;
+        const arp = Math.sin(2 * Math.PI * c[Math.floor(t * 8) % c.length] * t) * 0.18;
+        L[i] = Math.max(-0.9, Math.min(0.9, bass + arp));
+        R[i] = Math.max(-0.9, Math.min(0.9, bass + arp * 0.9));
       }
       return buf;
     }
 
-    function stopCurrentSource() {
-      if (currentSource) {
-        try { currentSource.onended = null; currentSource.stop(); currentSource.disconnect(); } catch {}
-        currentSource = null;
-      }
-      if (currentAudioEl) {
-        try { currentAudioEl.pause(); currentAudioEl.src = ""; } catch {}
-        currentAudioEl = null;
-      }
+    function stopCurrent() {
+      if (currentSource) { try { currentSource.onended = null; currentSource.stop(); currentSource.disconnect(); } catch {} currentSource = null; }
+      if (currentAudioEl) { try { currentAudioEl.pause(); currentAudioEl.src = ""; } catch {} currentAudioEl = null; }
     }
 
     function startTrack(idx, offsetSec = 0) {
       ensureAudioContext();
-      stopCurrentSource();
+      stopCurrent();
       state.currentIdx = idx;
       const track = state.tracks[idx];
       if (!track) return;
 
       if (track.url) {
         const audio = new Audio(track.url);
-        audio.crossOrigin = "anonymous";
-        const src = audioCtx.createMediaElementSource(audio);
-        src.connect(preampNode);
-        audio.currentTime = offsetSec;
-        audio.play();
-        audio.onended = () => nextTrack();
+        audio.volume = state.volume;
+        audio.play().catch(() => {});
         currentAudioEl = audio;
-        currentSource = src;
+        synthStartTime = audioCtx.currentTime;
       } else {
         if (!track.buffer) track.buffer = createSynthBuffer(track.mode, track.duration);
         const src = audioCtx.createBufferSource();
         src.buffer = track.buffer;
         src.connect(preampNode);
-        const safeOffset = offsetSec % track.duration;
-        src.start(0, safeOffset);
-        synthStartTime = audioCtx.currentTime - safeOffset;
-        src.onended = () => {
-          if (state.isPlaying) nextTrack();
-        };
+        src.start(0, offsetSec % track.duration);
+        synthStartTime = audioCtx.currentTime - offsetSec;
+        src.onended = () => { if (state.isPlaying) nextTrack(); };
         currentSource = src;
       }
-
       state.isPlaying = true;
       state.isPaused = false;
       updateUi();
     }
 
-    function getCurrentPosSec() {
-      const track = state.tracks[state.currentIdx];
-      if (!track) return 0;
-      if (currentAudioEl) return currentAudioEl.currentTime || 0;
-      if (state.isPlaying && audioCtx) return Math.min(track.duration, Math.max(0, audioCtx.currentTime - synthStartTime));
-      return synthPauseOffset;
-    }
+    function nextTrack() { startTrack((state.currentIdx + 1) % state.tracks.length, 0); }
+    function prevTrack() { startTrack((state.currentIdx - 1 + state.tracks.length) % state.tracks.length, 0); }
 
-    function nextTrack() {
-      if (!state.tracks.length) return;
-      const nextIdx = state.shuffle
-        ? Math.floor(Math.random() * state.tracks.length)
-        : (state.currentIdx + 1) % state.tracks.length;
-      synthPauseOffset = 0;
-      startTrack(nextIdx, 0);
-    }
-
-    function prevTrack() {
-      if (!state.tracks.length) return;
-      const prevIdx = (state.currentIdx - 1 + state.tracks.length) % state.tracks.length;
-      synthPauseOffset = 0;
-      startTrack(prevIdx, 0);
-    }
-
-    // Build Preset Strip
     function renderPresets() {
       const strip = document.getElementById("presetStrip");
       strip.innerHTML = "";
       PRESETS.forEach(p => {
         const btn = document.createElement("button");
-        btn.className = "chrome-btn !py-1 !px-2.5 whitespace-nowrap";
-        const active = state.activePreset === p.name;
-        btn.innerHTML = `<span class="led ${active ? 'amber' : ''}"></span><span>${p.name.toUpperCase()}</span>`;
+        btn.className = "chrome-btn whitespace-nowrap";
+        btn.innerHTML = `<span class="led ${state.activePreset === p.name ? 'amber' : ''}"></span><span>${p.name.toUpperCase()}</span>`;
         btn.onclick = () => {
           state.preamp = p.preamp;
           state.bands = [...p.bands];
           state.activePreset = p.name;
-          applyAudioParams();
-          renderPresets();
-          renderFaders();
-          drawEqCurve();
-          updateUi();
+          applyAudioParams(); renderPresets(); renderFaders(); drawEqCurve(); updateUi();
         };
         strip.appendChild(btn);
       });
     }
 
-    // Build Preamp + 10-Band Vertical Chrome Faders
     function renderFaders() {
       const wrap = document.getElementById("fadersContainer");
       wrap.innerHTML = "";
       wrap.appendChild(createFader("PRE", state.preamp, true, val => {
-        state.preamp = val;
-        state.activePreset = "Custom";
-        applyAudioParams();
-        renderPresets();
-        drawEqCurve();
-        updateUi();
+        state.preamp = val; state.activePreset = "Custom"; applyAudioParams(); renderPresets(); drawEqCurve(); updateUi();
       }));
-
       const div = document.createElement("div");
-      div.className = "w-[2px] h-28 mx-1 shrink-0 rounded";
-      div.style.background = "linear-gradient(180deg, #f8fbff, #6b737d, #eef2f6)";
+      div.className = "w-[2px] h-16 mx-0.5 shrink-0";
+      div.style.background = "linear-gradient(180deg, #fff, #6b737d, #eef2f6)";
       wrap.appendChild(div);
-
       BAND_LABELS.forEach((lbl, idx) => {
         wrap.appendChild(createFader(lbl, state.bands[idx], false, val => {
-          state.bands[idx] = val;
-          state.activePreset = "Custom";
-          applyAudioParams();
-          renderPresets();
-          drawEqCurve();
-          updateUi();
+          state.bands[idx] = val; state.activePreset = "Custom"; applyAudioParams(); renderPresets(); drawEqCurve(); updateUi();
         }));
       });
     }
@@ -747,11 +655,8 @@
     function createFader(label, gainDb, isPreamp, onChange) {
       const col = document.createElement("div");
       col.className = "fader-col";
-
       const readout = document.createElement("div");
-      readout.className = "text-[10px] font-mono font-bold text-[#1d2228]";
-      readout.textContent = gainDb >= 0 ? `+${Math.round(gainDb)}` : `${Math.round(gainDb)}`;
-
+      readout.className = "text-[8px] font-mono font-bold text-[#1d2228]";
       const trackWrap = document.createElement("div");
       trackWrap.className = "fader-track-wrap";
       const slot = document.createElement("div");
@@ -760,233 +665,109 @@
       fill.className = "fader-fill";
       const cap = document.createElement("div");
       cap.className = "fader-cap";
-      slot.appendChild(fill);
-      trackWrap.appendChild(slot);
-      trackWrap.appendChild(cap);
-
+      slot.appendChild(fill); trackWrap.appendChild(slot); trackWrap.appendChild(cap);
       const lblEl = document.createElement("div");
-      lblEl.className = "text-[10px] font-extrabold text-[#1a1f25]";
+      lblEl.className = "text-[8px] font-extrabold text-[#1a1f25]";
       lblEl.textContent = label;
 
-      function positionFader(db) {
-        const norm = (db + 12) / 24; // 0..1
-        const topPct = (1 - norm) * 100;
-        cap.style.top = `${6 + (1 - norm) * 106}px`;
+      function pos(db) {
+        const norm = (db + 12) / 24;
+        cap.style.top = `${5 + (1 - norm) * 64}px`;
         readout.textContent = db >= 0 ? `+${Math.round(db)}` : `${Math.round(db)}`;
-        if (!state.eqEnabled) {
-          fill.style.height = "0px";
-        } else if (db >= 0) {
-          fill.style.top = `${(1 - norm) * 100}%`;
-          fill.style.height = `${(norm - 0.5) * 100}%`;
-          fill.style.background = isPreamp ? "#ffb84d" : "#32f5c8";
-        } else {
-          fill.style.top = "50%";
-          fill.style.height = `${(0.5 - norm) * 100}%`;
-          fill.style.background = "#ffb84d";
-        }
+        if (!state.eqEnabled) { fill.style.height = "0px"; }
+        else if (db >= 0) { fill.style.top = `${(1 - norm) * 100}%`; fill.style.height = `${(norm - 0.5) * 100}%`; fill.style.background = isPreamp ? "#ffb84d" : "#32f5c8"; }
+        else { fill.style.top = "50%"; fill.style.height = `${(0.5 - norm) * 100}%`; fill.style.background = "#ffb84d"; }
       }
-      positionFader(gainDb);
+      pos(gainDb);
 
-      const handlePointer = (clientY) => {
-        const rect = trackWrap.getBoundingClientRect();
-        const frac = Math.max(0, Math.min(1, 1 - (clientY - rect.top) / rect.height));
-        const db = Math.round((frac * 24 - 12) * 2) / 2;
-        positionFader(db);
-        onChange(db);
+      const handle = y => {
+        const r = trackWrap.getBoundingClientRect();
+        const db = Math.round((Math.max(0, Math.min(1, 1 - (y - r.top) / r.height)) * 24 - 12) * 2) / 2;
+        pos(db); onChange(db);
       };
+      trackWrap.addEventListener("pointerdown", e => { trackWrap.setPointerCapture(e.pointerId); handle(e.clientY); });
+      trackWrap.addEventListener("pointermove", e => { if (e.buttons === 1) handle(e.clientY); });
+      trackWrap.addEventListener("dblclick", () => { pos(0); onChange(0); });
 
-      trackWrap.addEventListener("pointerdown", e => {
-        trackWrap.setPointerCapture(e.pointerId);
-        handlePointer(e.clientY);
-      });
-      trackWrap.addEventListener("pointermove", e => {
-        if (e.buttons === 1) handlePointer(e.clientY);
-      });
-      trackWrap.addEventListener("dblclick", () => {
-        positionFader(0);
-        onChange(0);
-      });
-
-      col.appendChild(readout);
-      col.appendChild(trackWrap);
-      col.appendChild(lblEl);
+      col.appendChild(readout); col.appendChild(trackWrap); col.appendChild(lblEl);
       return col;
     }
 
-    // Draw Winamp EQ Frequency Curve
     function drawEqCurve() {
-      const c = document.getElementById("eqCurveCanvas");
-      const ctx = c.getContext("2d");
-      const w = c.width, h = c.height;
+      const c = document.getElementById("eqCurveCanvas"), ctx = c.getContext("2d"), w = c.width, h = c.height;
       ctx.clearRect(0, 0, w, h);
-
-      // Grid lines
-      ctx.strokeStyle = "#19352c";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
-      ctx.stroke();
-
-      // Preamp line
-      const py = h * (1 - (state.preamp + 12) / 24);
-      ctx.strokeStyle = state.eqEnabled ? "rgba(255,184,77,0.45)" : "rgba(90,100,105,0.4)";
-      ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(w, py); ctx.stroke();
-
+      ctx.strokeStyle = "#19352c"; ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
       const step = w / (state.bands.length - 1);
       ctx.beginPath();
       state.bands.forEach((db, i) => {
-        const x = i * step;
-        const y = h * (1 - (db + 12) / 24);
+        const x = i * step, y = h * (1 - (db + 12) / 24);
         if (i === 0) ctx.moveTo(x, y);
-        else {
-          const px = (i - 1) * step;
-          const prevY = h * (1 - (state.bands[i - 1] + 12) / 24);
-          ctx.bezierCurveTo((px + x) / 2, prevY, (px + x) / 2, y, x, y);
-        }
+        else { const px = (i - 1) * step, py = h * (1 - (state.bands[i - 1] + 12) / 24); ctx.bezierCurveTo((px + x) / 2, py, (px + x) / 2, y, x, y); }
       });
-      ctx.strokeStyle = state.eqEnabled ? "#32f5c8" : "#55646b";
-      ctx.lineWidth = 2.6;
-      ctx.stroke();
-
-      state.bands.forEach((db, i) => {
-        const x = i * step;
-        const y = h * (1 - (db + 12) / 24);
-        ctx.fillStyle = state.eqEnabled ? "#ffb84d" : "#67767e";
-        ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
-      });
+      ctx.strokeStyle = state.eqEnabled ? "#32f5c8" : "#55646b"; ctx.lineWidth = 2.2; ctx.stroke();
     }
 
-    // Render Playlist
     function renderPlaylist() {
       const box = document.getElementById("playlistBox");
-      document.getElementById("trackCountLabel").textContent = `${state.tracks.length} TRACKS LOADED`;
+      document.getElementById("trackCountLabel").textContent = `${state.tracks.length} STATIONS / TRACKS`;
       box.innerHTML = "";
       state.tracks.forEach((t, i) => {
         const row = document.createElement("div");
         row.className = `playlist-row ${i === state.currentIdx ? "active" : ""}`;
-        row.innerHTML = `<span class="truncate pr-2">${i + 1}. ${t.title}</span><span class="shrink-0 opacity-80">${formatSec(t.duration)}</span>`;
-        row.onclick = () => {
-          synthPauseOffset = 0;
-          startTrack(i, 0);
-        };
+        const tag = t.isLive ? `<span class="text-[#ff4b3e] font-bold">LIVE</span>` : `<span>${formatSec(t.duration)}</span>`;
+        row.innerHTML = `<span class="truncate pr-2">${i + 1}. ${t.title}</span><span class="shrink-0">${tag}</span>`;
+        row.onclick = () => startTrack(i, 0);
         box.appendChild(row);
       });
     }
 
-    function formatSec(sec) {
-      const s = Math.max(0, Math.floor(sec || 0));
-      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-    }
+    function formatSec(sec) { const s = Math.max(0, Math.floor(sec || 0)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }
 
     function updateUi() {
-      const track = state.tracks[state.currentIdx];
-      document.getElementById("trackTitle").textContent = track ? track.title : "WOODAMP WA-880 READY";
-      document.getElementById("playStatusText").textContent = state.isPlaying ? "PLAY" : state.isPaused ? "PAUSE" : "STOP";
-      document.getElementById("playDot").style.background = state.isPlaying ? "#44e87a" : state.isPaused ? "#ffb84d" : "#ff4b3e";
+      const tr = state.tracks[state.currentIdx];
+      document.getElementById("trackTitle").textContent = tr ? tr.title : "WOODAMP WA-880 READY";
+      document.getElementById("sourceBadge").textContent = tr?.isLive ? "FM STREAM" : "1411KBPS";
+      document.getElementById("playStatusText").textContent = state.isPlaying ? (tr?.isLive ? "LIVE" : "PLAY") : state.isPaused ? "PAUSE" : "STOP";
+      document.getElementById("playDot").style.background = state.isPlaying ? (tr?.isLive ? "#ff4b3e" : "#44e87a") : state.isPaused ? "#ffb84d" : "#ff4b3e";
       document.getElementById("playLed").className = `led ${state.isPlaying ? "green" : ""}`;
       document.getElementById("pauseLed").className = `led ${state.isPaused ? "amber" : ""}`;
       document.getElementById("eqOnLed").className = `led ${state.eqEnabled ? "green" : ""}`;
       document.getElementById("loudLed").className = `led ${state.eqEnabled && state.loudness ? "amber" : ""}`;
       document.getElementById("shufLed").className = `led ${state.shuffle ? "green" : ""}`;
       document.getElementById("repLed").className = `led ${state.repeatAll ? "amber" : ""}`;
-      document.getElementById("repText").textContent = state.repeatAll ? "REP ALL" : "REP OFF";
-      document.getElementById("eqBadge").textContent = state.eqEnabled ? "10-BAND DSP" : "EQ BYPASS";
-      document.getElementById("presetLabel").textContent = `PRESET: ${state.activePreset.toUpperCase()} • 10-BAND DSP`;
       document.getElementById("eqDeck").style.display = state.eqVisible ? "flex" : "none";
       document.getElementById("plDeck").style.display = state.plVisible ? "flex" : "none";
       document.getElementById("eqDeckLed").className = `led ${state.eqVisible ? "cyan" : ""}`;
       document.getElementById("plDeckLed").className = `led ${state.plVisible ? "amber" : ""}`;
-
-      // Knob rotations
+      document.getElementById("presetLabel").textContent = `${state.activePreset.toUpperCase()} • 10-BAND DSP`;
       document.getElementById("volCap").style.transform = `rotate(${-135 + state.volume * 270}deg)`;
       document.getElementById("volReadout").textContent = `${Math.round(state.volume * 100)}%`;
       document.getElementById("balCap").style.transform = `rotate(${state.balance * 135}deg)`;
-      document.getElementById("balReadout").textContent =
-        state.balance < -0.05 ? `L${Math.round(-state.balance * 100)}` :
-        state.balance > 0.05 ? `R${Math.round(state.balance * 100)}` : "CTR";
-
+      document.getElementById("balReadout").textContent = state.balance < -0.05 ? `L${Math.round(-state.balance * 100)}` : state.balance > 0.05 ? `R${Math.round(state.balance * 100)}` : "CTR";
       renderPlaylist();
     }
 
-    // Wire Rotary Knobs
-    function wireKnob(elId, getVal, setVal, resetVal) {
-      const el = document.getElementById(elId);
-      let startY = 0, startVal = 0;
-      el.addEventListener("pointerdown", e => {
-        el.setPointerCapture(e.pointerId);
-        startY = e.clientY;
-        startVal = getVal();
-      });
-      el.addEventListener("pointermove", e => {
-        if (e.buttons !== 1) return;
-        const delta = (startY - e.clientY) / 130;
-        setVal(startVal + delta);
-        applyAudioParams();
-        updateUi();
-      });
-      el.addEventListener("dblclick", () => {
-        setVal(resetVal);
-        applyAudioParams();
-        updateUi();
-      });
+    function wireKnob(id, getV, setV, resetV) {
+      const el = document.getElementById(id); let sy = 0, sv = 0;
+      el.addEventListener("pointerdown", e => { el.setPointerCapture(e.pointerId); sy = e.clientY; sv = getV(); });
+      el.addEventListener("pointermove", e => { if (e.buttons === 1) { setV(sv + (sy - e.clientY) / 120); applyAudioParams(); updateUi(); } });
+      el.addEventListener("dblclick", () => { setV(resetV); applyAudioParams(); updateUi(); });
     }
-
     wireKnob("volKnob", () => state.volume, v => state.volume = Math.max(0, Math.min(1, v)), 0.85);
-    wireKnob("balKnob", () => (state.balance + 1) / 2, v => {
-      const b = Math.max(-1, Math.min(1, v * 2 - 1));
-      state.balance = Math.abs(b) < 0.05 ? 0 : b;
-    }, 0.5);
+    wireKnob("balKnob", () => (state.balance + 1) / 2, v => { const b = Math.max(-1, Math.min(1, v * 2 - 1)); state.balance = Math.abs(b) < 0.05 ? 0 : b; }, 0.5);
 
-    // Wire Buttons
-    document.getElementById("playBtn").onclick = () => {
-      if (state.isPlaying) return;
-      startTrack(state.currentIdx, synthPauseOffset);
-    };
-    document.getElementById("pauseBtn").onclick = () => {
-      if (!state.isPlaying) return;
-      synthPauseOffset = getCurrentPosSec();
-      stopCurrentSource();
-      state.isPlaying = false;
-      state.isPaused = true;
-      updateUi();
-    };
-    document.getElementById("stopBtn").onclick = () => {
-      stopCurrentSource();
-      synthPauseOffset = 0;
-      state.isPlaying = false;
-      state.isPaused = false;
-      document.getElementById("seekBar").value = 0;
-      document.getElementById("timeDisplay").textContent = "00:00";
-      updateUi();
-    };
+    document.getElementById("playBtn").onclick = () => { if (!state.isPlaying) startTrack(state.currentIdx, synthPauseOffset); };
+    document.getElementById("pauseBtn").onclick = () => { if (state.isPlaying) { stopCurrent(); state.isPlaying = false; state.isPaused = true; updateUi(); } };
+    document.getElementById("stopBtn").onclick = () => { stopCurrent(); synthPauseOffset = 0; state.isPlaying = false; state.isPaused = false; document.getElementById("timeDisplay").textContent = "00:00"; updateUi(); };
     document.getElementById("nextBtn").onclick = nextTrack;
     document.getElementById("prevBtn").onclick = prevTrack;
     document.getElementById("shufBtn").onclick = () => { state.shuffle = !state.shuffle; updateUi(); };
     document.getElementById("repBtn").onclick = () => { state.repeatAll = !state.repeatAll; updateUi(); };
     document.getElementById("toggleEqDeckBtn").onclick = () => { state.eqVisible = !state.eqVisible; updateUi(); };
     document.getElementById("togglePlDeckBtn").onclick = () => { state.plVisible = !state.plVisible; updateUi(); };
-    document.getElementById("eqOnBtn").onclick = () => {
-      state.eqEnabled = !state.eqEnabled;
-      applyAudioParams();
-      renderFaders();
-      drawEqCurve();
-      updateUi();
-    };
-    document.getElementById("loudBtn").onclick = () => {
-      state.loudness = !state.loudness;
-      applyAudioParams();
-      updateUi();
-    };
-    document.getElementById("flatBtn").onclick = () => {
-      state.preamp = 0;
-      state.bands = new Array(10).fill(0);
-      state.activePreset = "Flat";
-      applyAudioParams();
-      renderPresets();
-      renderFaders();
-      drawEqCurve();
-      updateUi();
-    };
+    document.getElementById("eqOnBtn").onclick = () => { state.eqEnabled = !state.eqEnabled; applyAudioParams(); renderFaders(); drawEqCurve(); updateUi(); };
+    document.getElementById("loudBtn").onclick = () => { state.loudness = !state.loudness; applyAudioParams(); updateUi(); };
+    document.getElementById("flatBtn").onclick = () => { state.preamp = 0; state.bands = new Array(10).fill(0); state.activePreset = "Flat"; applyAudioParams(); renderPresets(); renderFaders(); drawEqCurve(); updateUi(); };
 
     const fileInput = document.getElementById("fileInput");
     document.getElementById("ejectBtn").onclick = () => fileInput.click();
@@ -994,97 +775,63 @@
     fileInput.onchange = e => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
-      const firstNew = state.tracks.length;
-      files.forEach(f => {
-        const url = URL.createObjectURL(f);
-        state.tracks.push({ title: f.name.replace(/\.[^.]+$/, ""), duration: 180, mode: -1, url });
-      });
-      startTrack(firstNew, 0);
+      const start = state.tracks.length;
+      files.forEach(f => state.tracks.push({ title: f.name.replace(/\.[^.]+$/, ""), duration: 180, isLive: false, url: URL.createObjectURL(f) }));
+      startTrack(start, 0);
     };
 
-    document.getElementById("seekBar").oninput = e => {
-      const track = state.tracks[state.currentIdx];
-      if (!track) return;
-      const targetSec = (e.target.value / 1000) * (currentAudioEl?.duration || track.duration);
-      synthPauseOffset = targetSec;
-      if (state.isPlaying) startTrack(state.currentIdx, targetSec);
-    };
-
-    // Real-time 60fps VFD Spectrum Analyzer + Dual VU Meter loop
-    const specCanvas = document.getElementById("spectrumCanvas");
-    const specCtx = specCanvas.getContext("2d");
+    const specCtx = document.getElementById("spectrumCanvas").getContext("2d");
     const vuLCtx = document.getElementById("vuLeftCanvas").getContext("2d");
     const vuRCtx = document.getElementById("vuRightCanvas").getContext("2d");
     const fftData = new Uint8Array(128);
 
     function drawVu(ctx, level) {
-      const w = ctx.canvas.width, h = ctx.canvas.height;
-      ctx.clearRect(0, 0, w, h);
-      const leds = 28, gap = 3, lw = (w - gap * (leds - 1)) / leds;
-      const lit = Math.round(level * leds);
+      const w = ctx.canvas.width, h = ctx.canvas.height; ctx.clearRect(0, 0, w, h);
+      const leds = 26, gap = 3, lw = (w - gap * (leds - 1)) / leds, lit = Math.round(level * leds);
       for (let i = 0; i < leds; i++) {
-        ctx.fillStyle = i >= lit ? "#13241f" : i >= 23 ? "#ff4b3e" : i >= 17 ? "#ffb84d" : "#44e87a";
+        ctx.fillStyle = i >= lit ? "#13241f" : i >= 22 ? "#ff4b3e" : i >= 16 ? "#ffb84d" : "#44e87a";
         ctx.fillRect(i * (lw + gap), 0, lw, h);
       }
     }
 
     function animate() {
       requestAnimationFrame(animate);
-      const track = state.tracks[state.currentIdx];
-      const dur = (currentAudioEl && isFinite(currentAudioEl.duration)) ? currentAudioEl.duration : (track?.duration || 1);
-      const pos = getCurrentPosSec();
-      if (state.isPlaying) {
-        document.getElementById("timeDisplay").textContent = formatSec(pos);
-        document.getElementById("seekBar").value = Math.min(1000, Math.round((pos / dur) * 1000));
+      tick++;
+      const tr = state.tracks[state.currentIdx];
+      if (state.isPlaying && audioCtx) {
+        const elapsed = currentAudioEl ? (currentAudioEl.currentTime || 0) : (audioCtx.currentTime - synthStartTime);
+        document.getElementById("timeDisplay").textContent = formatSec(elapsed);
+        document.getElementById("seekBar").value = tr?.isLive ? 1000 : Math.min(1000, Math.round((elapsed / (tr?.duration || 1)) * 1000));
       }
-
-      const w = specCanvas.width, h = specCanvas.height;
-      specCtx.clearRect(0, 0, w, h);
-      const bars = 16, segs = 10, gap = 5, segGap = 2;
-      const bw = (w - gap * (bars - 1)) / bars;
-      const sh = (h - segGap * (segs - 1)) / segs;
-
-      if (analyser && state.isPlaying) {
-        analyser.getByteFrequencyData(fftData);
-      } else {
-        fftData.fill(0);
-      }
-
-      let energySum = 0;
+      const w = 480, h = 36; specCtx.clearRect(0, 0, w, h);
+      const bars = 16, segs = 8, gap = 5, sg = 1.5, bw = (w - gap * (bars - 1)) / bars, sh = (h - sg * (segs - 1)) / segs;
+      if (analyser && state.isPlaying && !currentAudioEl) analyser.getByteFrequencyData(fftData);
+      let sum = 0;
       for (let b = 0; b < bars; b++) {
-        const bin = Math.min(fftData.length - 1, Math.floor(b * 3.5) + 1);
-        const level = state.isPlaying ? Math.min(1, fftData[bin] / 215) : 0;
-        energySum += level;
-        state.peaks[b] = level >= state.peaks[b] ? level : Math.max(level, state.peaks[b] - 0.012);
-
-        const litSegs = Math.round(level * segs);
-        const peakSeg = Math.round(state.peaks[b] * (segs - 1));
-        const x = b * (bw + gap);
-        for (let s = 0; s < segs; s++) {
-          const y = h - (s + 1) * sh - s * segGap;
-          if (state.peaks[b] > 0.06 && s === peakSeg) {
-            specCtx.fillStyle = "#ff4b3e";
-          } else if (s < litSegs) {
-            specCtx.fillStyle = s >= 8 ? "#ff4b3e" : s >= 6 ? "#ffb84d" : "#32f5c8";
-          } else {
-            specCtx.fillStyle = "#10241e";
+        let lvl = 0;
+        if (state.isPlaying) {
+          if (!currentAudioEl && analyser) lvl = Math.min(1, fftData[Math.floor(b * 3) + 1] / 215);
+          else {
+            const eqIdx = Math.min(9, Math.floor(b * 10 / 16));
+            const boost = state.eqEnabled ? (1 + state.bands[eqIdx] / 20) : 1;
+            lvl = Math.min(1, Math.max(0.08, (0.42 + 0.3 * Math.sin(tick * 0.14 + b * 0.7) + 0.2 * Math.abs(Math.sin(tick * 0.09 - b))) * boost * state.volume));
           }
+        }
+        sum += lvl;
+        state.peaks[b] = lvl >= state.peaks[b] ? lvl : Math.max(lvl, state.peaks[b] - 0.015);
+        const lit = Math.round(lvl * segs), pk = Math.round(state.peaks[b] * (segs - 1)), x = b * (bw + gap);
+        for (let s = 0; s < segs; s++) {
+          const y = h - (s + 1) * sh - s * sg;
+          specCtx.fillStyle = (state.peaks[b] > 0.06 && s === pk) ? "#ff4b3e" : (s < lit) ? (s >= 6 ? "#ff4b3e" : s >= 4 ? "#ffb84d" : "#32f5c8") : "#10241e";
           specCtx.fillRect(x, y, bw, sh);
         }
       }
-
-      const avg = energySum / bars;
-      const lBal = Math.min(1, 1 - Math.max(0, state.balance));
-      const rBal = Math.min(1, 1 + Math.min(0, state.balance));
-      drawVu(vuLCtx, state.isPlaying ? Math.min(1, avg * 1.45 * lBal) : 0);
-      drawVu(vuRCtx, state.isPlaying ? Math.min(1, avg * 1.45 * rBal) : 0);
+      const avg = sum / bars;
+      drawVu(vuLCtx, state.isPlaying ? Math.min(1, avg * 1.4 * Math.min(1, 1 - Math.max(0, state.balance))) : 0);
+      drawVu(vuRCtx, state.isPlaying ? Math.min(1, avg * 1.4 * Math.min(1, 1 + Math.min(0, state.balance))) : 0);
     }
 
-    renderPresets();
-    renderFaders();
-    drawEqCurve();
-    updateUi();
-    animate();
+    renderPresets(); renderFaders(); drawEqCurve(); updateUi(); animate();
   </script>
 </body>
 </html>

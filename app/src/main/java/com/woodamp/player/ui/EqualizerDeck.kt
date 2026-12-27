@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -56,12 +55,12 @@ fun EqualizerDeck(
 ) {
     var showSaveDialog by remember { mutableStateOf(false) }
 
-    HiFiStackDeck(modifier = modifier) {
+    HiFiStackDeck(modifier = modifier, woodSeed = 5) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // Engraved Deck Header + Controls
+            // Compact Engraved Header + Switches
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -70,29 +69,29 @@ fun EqualizerDeck(
                 Column {
                     Text(
                         text = "GRAPHIC EQUALIZER GE-880",
-                        fontSize = 10.sp,
+                        fontSize = 9.sp,
                         fontWeight = FontWeight.Black,
                         color = WoodChromePalette.EngravedInk,
-                        letterSpacing = 1.2.sp
+                        letterSpacing = 1.sp
                     )
                     Text(
-                        text = "PRESET: ${state.activePresetName.uppercase()}  •  ${state.eqEngineLabel}",
-                        fontSize = 8.sp,
+                        text = "${state.activePresetName.uppercase()} • ${state.eqEngineLabel}",
+                        fontSize = 7.sp,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         color = WoodChromePalette.EngravedSubtle
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     ChromeBevelButton(
                         label = "ON",
                         onClick = onToggleEq,
                         isActive = state.eqEnabled,
                         ledColor = WoodChromePalette.VfdGreen,
                         showLed = true,
-                        fontSize = 8.sp,
-                        height = 28.dp
+                        fontSize = 7.5.sp,
+                        height = 24.dp
                     )
                     ChromeBevelButton(
                         label = "LOUD",
@@ -100,37 +99,37 @@ fun EqualizerDeck(
                         isActive = state.loudnessEnabled && state.eqEnabled,
                         ledColor = WoodChromePalette.VfdAmber,
                         showLed = true,
-                        fontSize = 8.sp,
-                        height = 28.dp
+                        fontSize = 7.5.sp,
+                        height = 24.dp
                     )
                     ChromeBevelButton(
                         label = "FLAT",
                         onClick = onResetFlat,
-                        fontSize = 8.sp,
-                        height = 28.dp
+                        fontSize = 7.5.sp,
+                        height = 24.dp
                     )
                     ChromeBevelButton(
                         label = "SAVE",
                         onClick = { showSaveDialog = true },
-                        fontSize = 8.sp,
-                        height = 28.dp
+                        fontSize = 7.5.sp,
+                        height = 24.dp
                     )
                 }
             }
 
-            // Classic Winamp Recessed VFD Frequency Response Curve Window
+            // Compact Winamp VFD Frequency Response Curve Window
             EqResponseCurveWindow(
                 preampDb = state.preampDb,
                 bandsDb = state.bandGainsDb,
                 enabled = state.eqEnabled
             )
 
-            // Horizontal Scrollable Chrome Preset Bank
+            // Scrollable Chrome Preset Strip (only preset chips scroll horizontally inside this strip)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 state.allPresets.forEach { preset ->
                     val selected = state.activePresetName.equals(preset.name, ignoreCase = true)
@@ -140,58 +139,46 @@ fun EqualizerDeck(
                         isActive = selected,
                         ledColor = if (preset.isCustom) WoodChromePalette.VfdCyan else WoodChromePalette.VfdAmber,
                         showLed = true,
-                        fontSize = 8.sp,
-                        height = 26.dp
+                        fontSize = 7.5.sp,
+                        height = 22.dp
                     )
                 }
             }
 
-            // Preamp + 10-Band Vertical Chrome Faders (horizontally scrollable on narrow screens)
+            // Preamp + All 10 Frequency Faders fitting side-by-side on ONE screen (zero horizontal scrolling)
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(vertical = 2.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(1.dp)
             ) {
-                // Preamp Fader
                 VerticalEqFader(
                     label = "PRE",
                     gainDb = state.preampDb,
                     enabled = state.eqEnabled,
                     onGainChange = onPreampChange,
-                    accentColor = WoodChromePalette.VfdAmber
+                    accentColor = WoodChromePalette.VfdAmber,
+                    modifier = Modifier.weight(1.08f)
                 )
 
-                // Chrome Divider Bar between Preamp & 10 Bands
                 Box(
                     modifier = Modifier
-                        .padding(horizontal = 3.dp)
+                        .padding(horizontal = 2.dp)
                         .width(2.dp)
-                        .height(112.dp)
+                        .height(74.dp)
                         .background(WoodChromePalette.ChromeHorizontalBrush)
                 )
 
-                // 10 Winamp Frequency Bands (60Hz .. 16kHz)
                 WinampEqConfig.BAND_LABELS.forEachIndexed { idx, freqLabel ->
                     VerticalEqFader(
                         label = freqLabel,
                         gainDb = state.bandGainsDb.getOrElse(idx) { 0f },
                         enabled = state.eqEnabled,
                         onGainChange = { db -> onBandChange(idx, db) },
-                        accentColor = WoodChromePalette.VfdCyan
+                        accentColor = WoodChromePalette.VfdCyan,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
-
-            Text(
-                text = "TIP: DRAG ANY CHROME FADER TO TWEAK • DOUBLE-TAP TO ZERO (0 dB)",
-                fontSize = 7.sp,
-                fontFamily = FontFamily.Monospace,
-                color = WoodChromePalette.EngravedSubtle,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
         }
     }
 
@@ -250,51 +237,37 @@ private fun EqResponseCurveWindow(
     bandsDb: List<Float>,
     enabled: Boolean
 ) {
-    val shape = RoundedCornerShape(4.dp)
+    val shape = RoundedCornerShape(3.dp)
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(46.dp)
+            .height(28.dp)
             .clip(shape)
             .background(
                 Brush.verticalGradient(
                     listOf(WoodChromePalette.VfdBgTop, WoodChromePalette.VfdBgBottom)
                 )
             )
-            .border(1.5.dp, WoodChromePalette.VfdBezel, shape)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .border(1.2.dp, WoodChromePalette.VfdBezel, shape)
+            .padding(horizontal = 6.dp, vertical = 3.dp)
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val midY = size.height / 2f
 
-            // Subtle VFD grid lines (+12, 0, -12 dB)
             drawLine(
                 color = Color(0xFF1A342C),
                 start = Offset(0f, midY),
                 end = Offset(size.width, midY),
                 strokeWidth = 1f
             )
-            drawLine(
-                color = Color(0xFF10221C),
-                start = Offset(0f, size.height * 0.18f),
-                end = Offset(size.width, size.height * 0.18f),
-                strokeWidth = 0.8f
-            )
-            drawLine(
-                color = Color(0xFF10221C),
-                start = Offset(0f, size.height * 0.82f),
-                end = Offset(size.width, size.height * 0.82f),
-                strokeWidth = 0.8f
-            )
 
-            // Preamp reference dashed line
             val preampNorm = ((preampDb + 12f) / 24f).coerceIn(0f, 1f)
             val preampY = size.height * (1f - preampNorm)
             drawLine(
                 color = if (enabled) WoodChromePalette.VfdAmber.copy(alpha = 0.5f) else Color(0xFF2B3538),
                 start = Offset(0f, preampY),
                 end = Offset(size.width, preampY),
-                strokeWidth = 1.2f
+                strokeWidth = 1f
             )
 
             if (bandsDb.isEmpty()) return@Canvas
@@ -336,17 +309,16 @@ private fun EqResponseCurveWindow(
             drawPath(
                 path = linePath,
                 color = curveColor,
-                style = Stroke(width = 2.4f, cap = StrokeCap.Round)
+                style = Stroke(width = 2f, cap = StrokeCap.Round)
             )
 
-            // Glowing node dots on each of the 10 bands
             bandsDb.forEachIndexed { idx, db ->
                 val x = idx * stepX
                 val norm = ((db + 12f) / 24f).coerceIn(0f, 1f)
                 val y = size.height * (1f - norm)
                 drawCircle(
                     color = if (enabled) WoodChromePalette.VfdAmber else Color(0xFF56646A),
-                    radius = 2.6f,
+                    radius = 2f,
                     center = Offset(x, y)
                 )
             }

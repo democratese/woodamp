@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,8 +40,8 @@ fun PlaylistDeck(
     onRemoveTrack: (Int) -> Unit,
     onPickFiles: () -> Unit,
     onScanDevice: () -> Unit,
+    onLoadRadio: () -> Unit,
     onLoadDemos: () -> Unit,
-    onClearPlaylist: () -> Unit,
     onSearchChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -56,12 +56,16 @@ fun PlaylistDeck(
         }
     }
 
-    HiFiStackDeck(modifier = modifier) {
+    HiFiStackDeck(
+        modifier = modifier,
+        woodSeed = 13,
+        fillVertical = true
+    ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // Header row
+            // Header row + search filter
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -69,37 +73,36 @@ fun PlaylistDeck(
             ) {
                 Column {
                     Text(
-                        text = "PLAYLIST DECK PL-880",
-                        fontSize = 10.sp,
+                        text = "TUNER & PLAYLIST PL-880",
+                        fontSize = 9.sp,
                         fontWeight = FontWeight.Black,
                         color = WoodChromePalette.EngravedInk,
-                        letterSpacing = 1.2.sp
+                        letterSpacing = 1.sp
                     )
                     Text(
-                        text = "${state.playlist.size} TRACKS LOADED",
-                        fontSize = 8.sp,
+                        text = "${state.playlist.size} STATIONS / TRACKS",
+                        fontSize = 7.sp,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         color = WoodChromePalette.EngravedSubtle
                     )
                 }
 
-                // Search filter box inside brushed faceplate
                 Box(
                     modifier = Modifier
-                        .width(142.dp)
-                        .height(24.dp)
+                        .width(126.dp)
+                        .height(21.dp)
                         .clip(RoundedCornerShape(3.dp))
                         .background(WoodChromePalette.VfdBgTop)
                         .border(1.dp, WoodChromePalette.VfdBezel, RoundedCornerShape(3.dp))
-                        .padding(horizontal = 6.dp),
+                        .padding(horizontal = 5.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
                     if (state.searchQuery.isEmpty()) {
                         Text(
-                            text = "FILTER TRACKS...",
+                            text = "FILTER...",
                             color = WoodChromePalette.VfdCyanDim,
-                            fontSize = 9.sp,
+                            fontSize = 8.5.sp,
                             fontFamily = FontFamily.Monospace
                         )
                     }
@@ -109,7 +112,7 @@ fun PlaylistDeck(
                         singleLine = true,
                         textStyle = TextStyle(
                             color = WoodChromePalette.VfdCyan,
-                            fontSize = 10.sp,
+                            fontSize = 9.5.sp,
                             fontFamily = FontFamily.Monospace
                         ),
                         cursorBrush = SolidColor(WoodChromePalette.VfdAmber),
@@ -118,39 +121,36 @@ fun PlaylistDeck(
                 }
             }
 
-            // Winamp Dark Phosphor Playlist Window
+            // Internal scrolling Winamp dark phosphor track/stream list (ONLY this list scrolls)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 120.dp, max = 210.dp)
+                    .weight(1f)
                     .clip(RoundedCornerShape(4.dp))
                     .background(
                         Brush.verticalGradient(
                             listOf(WoodChromePalette.VfdBgTop, WoodChromePalette.VfdBgBottom)
                         )
                     )
-                    .border(1.5.dp, WoodChromePalette.VfdBezel, RoundedCornerShape(4.dp))
-                    .padding(4.dp)
+                    .border(1.2.dp, WoodChromePalette.VfdBezel, RoundedCornerShape(4.dp))
+                    .padding(3.dp)
             ) {
                 if (filtered.isEmpty()) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(112.dp),
+                        modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "NO TRACKS IN QUEUE\nTAP ADD FILES OR SCAN PHONE",
+                            text = "TAP RADIO, + FILES, OR SCAN",
                             color = WoodChromePalette.VfdCyanDim,
-                            fontSize = 10.sp,
-                            fontFamily = FontFamily.Monospace,
-                            lineHeight = 15.sp
+                            fontSize = 9.5.sp,
+                            fontFamily = FontFamily.Monospace
                         )
                     }
                 } else {
                     LazyColumn(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
                         itemsIndexed(
                             items = filtered,
@@ -165,42 +165,47 @@ fun PlaylistDeck(
                                         if (isCurrent) Color(0xFF173D31) else Color.Transparent
                                     )
                                     .clickable { onSelectTrack(originalIndex) }
-                                    .padding(horizontal = 6.dp, vertical = 5.dp),
+                                    .padding(horizontal = 5.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = "${originalIndex + 1}. ",
                                     color = if (isCurrent) WoodChromePalette.VfdAmber else WoodChromePalette.VfdCyanDim,
-                                    fontSize = 11.sp,
+                                    fontSize = 10.sp,
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
                                     text = track.displayTitle,
                                     color = if (isCurrent) WoodChromePalette.VfdAmber else WoodChromePalette.VfdCyan,
-                                    fontSize = 11.sp,
+                                    fontSize = 10.sp,
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
-                                Spacer(Modifier.width(6.dp))
+                                Spacer(Modifier.width(5.dp))
                                 Text(
-                                    text = formatTime(track.durationMs),
-                                    color = if (isCurrent) WoodChromePalette.VfdAmber else WoodChromePalette.VfdCyan.copy(alpha = 0.7f),
-                                    fontSize = 10.sp,
-                                    fontFamily = FontFamily.Monospace
+                                    text = if (track.isLiveStream) "LIVE" else formatTime(track.durationMs),
+                                    color = when {
+                                        track.isLiveStream -> WoodChromePalette.VfdRed
+                                        isCurrent -> WoodChromePalette.VfdAmber
+                                        else -> WoodChromePalette.VfdCyan.copy(alpha = 0.7f)
+                                    },
+                                    fontSize = 9.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = if (track.isLiveStream) FontWeight.Bold else FontWeight.Normal
                                 )
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = "✕",
                                     color = WoodChromePalette.VfdRed.copy(alpha = 0.75f),
-                                    fontSize = 10.sp,
+                                    fontSize = 9.sp,
                                     fontFamily = FontFamily.Monospace,
                                     modifier = Modifier
                                         .clickable { onRemoveTrack(originalIndex) }
-                                        .padding(horizontal = 3.dp)
+                                        .padding(horizontal = 2.dp)
                                 )
                             }
                         }
@@ -208,37 +213,38 @@ fun PlaylistDeck(
                 }
             }
 
-            // Chrome Micro-Buttons Bar
+            // Compact Chrome Micro-Buttons Bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 ChromeBevelButton(
-                    label = "+ ADD FILES",
+                    label = "RADIO",
+                    onClick = onLoadRadio,
+                    fontSize = 7.5.sp,
+                    height = 24.dp,
+                    modifier = Modifier.weight(1f)
+                )
+                ChromeBevelButton(
+                    label = "+ FILES",
                     onClick = onPickFiles,
-                    fontSize = 8.sp,
-                    height = 28.dp,
+                    fontSize = 7.5.sp,
+                    height = 24.dp,
                     modifier = Modifier.weight(1f)
                 )
                 ChromeBevelButton(
-                    label = "SCAN PHONE",
+                    label = "SCAN",
                     onClick = onScanDevice,
-                    fontSize = 8.sp,
-                    height = 28.dp,
+                    fontSize = 7.5.sp,
+                    height = 24.dp,
                     modifier = Modifier.weight(1f)
                 )
                 ChromeBevelButton(
-                    label = "DEMO TAPE",
+                    label = "DEMO",
                     onClick = onLoadDemos,
-                    fontSize = 8.sp,
-                    height = 28.dp,
+                    fontSize = 7.5.sp,
+                    height = 24.dp,
                     modifier = Modifier.weight(1f)
-                )
-                ChromeBevelButton(
-                    label = "CLEAR",
-                    onClick = onClearPlaylist,
-                    fontSize = 8.sp,
-                    height = 28.dp
                 )
             }
         }

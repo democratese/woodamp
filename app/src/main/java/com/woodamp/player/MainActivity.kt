@@ -115,8 +115,8 @@ class MainActivity : ComponentActivity() {
                         mediaPermissionLauncher.launch(perms.toTypedArray())
                     }
                 },
+                onLoadRadio = { viewModel.loadRadioStreams(autoSelect = false) },
                 onLoadDemos = { viewModel.loadDemoTracks(autoSelect = false) },
-                onClearPlaylist = viewModel::clearPlaylist,
                 onSearchChange = viewModel::setSearchQuery,
                 onDismissBanner = viewModel::clearStatusBanner
             )

@@ -9,10 +9,12 @@ import androidx.lifecycle.viewModelScope
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.woodamp.player.audio.DemoTrackGenerator
 import com.woodamp.player.audio.EqualizerController
+import com.woodamp.player.audio.FreeRadioStreams
 import com.woodamp.player.audio.MusicLibraryScanner
 import com.woodamp.player.audio.PresetRepository
 import com.woodamp.player.model.EqPreset
@@ -88,19 +90,35 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
                 val idx = player.currentMediaItemIndex
                 _uiState.update { state ->
                     if (idx in state.playlist.indices) {
+                        val tr = state.playlist[idx]
                         state.copy(
                             currentTrackIndex = idx,
-                            durationMs = player.duration.coerceAtLeast(state.playlist[idx].durationMs)
+                            liveNowPlaying = null,
+                            durationMs = if (tr.isLiveStream) 0L else player.duration.coerceAtLeast(tr.durationMs)
                         )
                     } else state
+                }
+            }
+
+            override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+                val title = mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() }
+                val artist = mediaMetadata.artist?.toString()?.takeIf { it.isNotBlank() }
+                val combined = when {
+                    artist != null && title != null -> "$artist - $title"
+                    title != null -> title
+                    else -> null
+                }
+                if (combined != null && _uiState.value.currentTrack?.isLiveStream == true) {
+                    _uiState.update { it.copy(liveNowPlaying = combined) }
                 }
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_READY) {
                     attachAudioEffects(player.audioSessionId)
-                    val dur = player.duration
-                    if (dur > 0) {
+                    val isLive = _uiState.value.currentTrack?.isLiveStream == true
+                    val dur = if (isLive) 0L else player.duration
+                    if (dur >= 0) {
                         _uiState.update { it.copy(durationMs = dur) }
                     }
                 }
@@ -113,8 +131,9 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
         eqController.setEnabled(initial.eqEnabled)
         eqController.setLoudnessEnabled(initial.loudnessEnabled)
 
-        // Load built-in 80s demo tape on startup so the deck is ready to play right away
-        loadDemoTracks(autoSelect = true)
+        // Pre-load verified free internet radio streams + 80s demo tape on startup
+        loadRadioStreams(autoSelect = true, silent = true)
+        loadDemoTracks(autoSelect = false)
 
         // Start 20fps meter + timer loop
         startMeterAndPositionLoop()
@@ -477,6 +496,23 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
 
     fun clearStatusBanner() {
         _uiState.update { it.copy(statusBanner = null) }
+    }
+
+    fun loadRadioStreams(autoSelect: Boolean = false, silent: Boolean = false) {
+        val streams = FreeRadioStreams.getStreams()
+        val current = _uiState.value.playlist
+        val nonStreams = current.filterNot { it.isLiveStream }
+        val merged = streams + nonStreams
+        val newIndex = if (autoSelect || _uiState.value.currentTrackIndex < 0) 0 else _uiState.value.currentTrackIndex.coerceIn(0, (merged.size - 1).coerceAtLeast(0))
+        _uiState.update {
+            it.copy(
+                playlist = merged,
+                currentTrackIndex = newIndex,
+                durationMs = if (merged.getOrNull(newIndex)?.isLiveStream == true) 0L else (merged.getOrNull(newIndex)?.durationMs ?: it.durationMs),
+                statusBanner = if (silent) null else "Loaded ${streams.size} free live radio streams"
+            )
+        }
+        syncPlaylistToPlayer(startIndex = newIndex, autoPlay = player.isPlaying)
     }
 
     fun loadDemoTracks(autoSelect: Boolean = false) {
