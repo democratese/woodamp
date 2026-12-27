@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
                 onNext = viewModel::nextTrack,
                 onSeek = viewModel::seekTo,
                 onVolumeChange = viewModel::setVolume,
-                onBalanceChange = viewModel::setBalance,
+                onSelectMiddleModule = viewModel::selectMiddleModule,
                 onToggleShuffle = viewModel::toggleShuffle,
                 onCycleRepeat = viewModel::cycleRepeatMode,
                 onCycleVisualizer = viewModel::cycleVisualizerMode,

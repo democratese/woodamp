@@ -36,16 +36,21 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.content.Context
+import android.media.AudioManager
+import kotlin.math.roundToInt
 import kotlin.math.abs
 import kotlin.math.sin
 
 class WoodAmpViewModel(application: Application) : AndroidViewModel(application) {
 
+    private val audioManager = application.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val presetRepo = PresetRepository(application)
     private val eqController = AudioEngineBridge.equalizerController
 
     private val _uiState = MutableStateFlow(
         PlayerUiState(
+            volume = readDeviceVolumeFraction(),
             eqEnabled = presetRepo.loadEqEnabled(),
             loudnessEnabled = presetRepo.loadLoudnessEnabled(),
             preampDb = presetRepo.loadPreampDb(),
@@ -63,6 +68,17 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
     private var loopStartMs: Long = 0L
     private var loopEndMs: Long = 0L
     private var lastScratchSeekMs: Long = 0L
+    private var lastKnobWriteMs: Long = 0L
+
+    private fun readDeviceVolumeFraction(): Float {
+        return try {
+            val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, max)
+            cur.toFloat() / max.toFloat()
+        } catch (_: Exception) {
+            0.75f
+        }
+    }
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -145,7 +161,8 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
                     val controller = future.get()
                     player = controller
                     controller.addListener(playerListener)
-                    controller.volume = _uiState.value.volume
+                    // Keep player at 1.0 so Android's hardware STREAM_MUSIC volume is the single source of truth
+                    controller.volume = 1.0f
                     controller.repeatMode = when (_uiState.value.repeatMode) {
                         RepeatMode.OFF -> Player.REPEAT_MODE_OFF
                         RepeatMode.ALL -> Player.REPEAT_MODE_ALL
@@ -194,6 +211,13 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
                 val isLive = state.currentTrack?.isLiveStream == true
                 val dur = if (isLive) 0L else (p?.duration?.takeIf { it > 0 } ?: state.currentTrack?.durationMs ?: 0L)
 
+                // Sync volume knob smoothly with Android's real hardware STREAM_MUSIC volume
+                val hwVol = if (System.currentTimeMillis() - lastKnobWriteMs > 350L) {
+                    readDeviceVolumeFraction()
+                } else {
+                    state.volume
+                }
+
                 // Handle live DJ stutter loop if active on non-live track
                 if (playing && state.djLoopActive && !isLive && p != null && loopEndMs > loopStartMs && pos >= loopEndMs) {
                     p.seekTo(loopStartMs)
@@ -206,7 +230,7 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
                     } else {
                         computeReactiveSpectrum(
                             tick = tick,
-                            volume = state.volume,
+                            volume = hwVol,
                             eqEnabled = state.eqEnabled,
                             preampDb = state.preampDb,
                             bandsDb = state.bandGainsDb
@@ -234,19 +258,16 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
                     if (liveWave != null) {
                         liveWave.toList()
                     } else {
-                        computeReactiveWaveform(tick, state.volume, smoothed)
+                        computeReactiveWaveform(tick, hwVol, smoothed)
                     }
                 } else {
                     List(48) { 0f }
                 }
 
                 val avgEnergy = smoothed.average().toFloat()
-                val leftBal = (1f - state.balance.coerceAtLeast(0f)).coerceIn(0.15f, 1f)
-                val rightBal = (1f + state.balance.coerceAtMost(0f)).coerceIn(0.15f, 1f)
                 val jitterL = if (playing) (sin(tick * 0.37) * 0.06).toFloat() else 0f
                 val jitterR = if (playing) (sin(tick * 0.43 + 1.1) * 0.06).toFloat() else 0f
 
-                // Advance 33.3 RPM turntable platter angle when playing and not held/braking
                 val speedFactor = (1f + state.djPitchPercent / 100f).coerceIn(0.75f, 1.25f)
                 val nextAngle = if (playing && !state.djIsScratching && !state.djIsBraking) {
                     (state.djPlatterAngleDeg + 10f * speedFactor) % 360f
@@ -256,6 +277,7 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
 
                 _uiState.update {
                     it.copy(
+                        volume = hwVol,
                         isPlaying = playing,
                         positionMs = pos,
                         durationMs = dur,
@@ -263,8 +285,8 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
                         spectrumBars = smoothed,
                         peakBars = peakLevels.toList(),
                         waveformSamples = waveform,
-                        vuLeft = if (playing) ((avgEnergy * 1.28f + jitterL) * leftBal).coerceIn(0f, 1f) else (it.vuLeft * 0.72f),
-                        vuRight = if (playing) ((avgEnergy * 1.28f + jitterR) * rightBal).coerceIn(0f, 1f) else (it.vuRight * 0.72f)
+                        vuLeft = if (playing) (avgEnergy * 1.28f + jitterL).coerceIn(0f, 1f) else (it.vuLeft * 0.72f),
+                        vuRight = if (playing) (avgEnergy * 1.28f + jitterR).coerceIn(0f, 1f) else (it.vuRight * 0.72f)
                     )
                 }
             }
@@ -528,17 +550,20 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
         _uiState.update { it.copy(currentTrackIndex = index, liveNowPlaying = null, djLoopActive = false, djCuePositionMs = null) }
     }
 
-    fun setVolume(vol: Float) {
-        val clamped = vol.coerceIn(0f, 1f)
-        player?.volume = clamped
-        _uiState.update { it.copy(volume = clamped) }
+    fun selectMiddleModule(mode: MiddleModuleMode) {
+        _uiState.update { it.copy(middleModuleMode = mode, middleDeckExpanded = true) }
     }
 
-    fun setBalance(bal: Float) {
-        val clamped = bal.coerceIn(-1f, 1f)
-        val snapped = if (abs(clamped) < 0.05f) 0f else clamped
-        eqController.setBalance(snapped)
-        _uiState.update { it.copy(balance = snapped) }
+    fun setVolume(vol: Float) {
+        val clamped = vol.coerceIn(0f, 1f)
+        lastKnobWriteMs = System.currentTimeMillis()
+        try {
+            val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val targetIdx = (clamped * max).roundToInt().coerceIn(0, max)
+            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetIdx, 0)
+        } catch (_: Exception) {
+        }
+        _uiState.update { it.copy(volume = clamped) }
     }
 
     fun toggleShuffle() {

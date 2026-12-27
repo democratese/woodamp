@@ -43,7 +43,7 @@ fun WoodAmpScreen(
     onNext: () -> Unit,
     onSeek: (Long) -> Unit,
     onVolumeChange: (Float) -> Unit,
-    onBalanceChange: (Float) -> Unit,
+    onSelectMiddleModule: (MiddleModuleMode) -> Unit,
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
     onCycleVisualizer: () -> Unit,
@@ -84,7 +84,7 @@ fun WoodAmpScreen(
                 Brush.verticalGradient(
                     listOf(
                         WoodChromePalette.CabinetBackdrop,
-                        Color(0xFF281105),
+                        Color(0xFF281A10),
                         WoodChromePalette.CabinetBackdrop
                     )
                 )
@@ -108,7 +108,7 @@ fun WoodAmpScreen(
                 onPickFiles = onPickFiles,
                 onSeek = onSeek,
                 onVolumeChange = onVolumeChange,
-                onBalanceChange = onBalanceChange,
+                onSelectMiddleModule = onSelectMiddleModule,
                 onToggleShuffle = onToggleShuffle,
                 onCycleRepeat = onCycleRepeat,
                 onCycleVisualizer = onCycleVisualizer,
@@ -116,7 +116,7 @@ fun WoodAmpScreen(
                 onTogglePlaylistDeck = onTogglePlaylistDeck
             )
 
-            // DECK 2: FIXED-SIZE MODULAR MIDDLE BAY (swaps cleanly between EQ GE-880 and DJ Turntable TT-880)
+            // DECK 2: FIXED-SIZE MODULAR MIDDLE BAY (swaps cleanly between EQ GE-880 and Jog/Scratch Turntable TT-880)
             if (state.middleDeckExpanded) {
                 Box(
                     modifier = Modifier
@@ -194,7 +194,7 @@ private fun MainTransportDeck(
     onPickFiles: () -> Unit,
     onSeek: (Long) -> Unit,
     onVolumeChange: (Float) -> Unit,
-    onBalanceChange: (Float) -> Unit,
+    onSelectMiddleModule: (MiddleModuleMode) -> Unit,
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
     onCycleVisualizer: () -> Unit,
@@ -209,7 +209,7 @@ private fun MainTransportDeck(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // Engraved Brand Nameplate + VIS / MOD / PL Toggle Buttons
+            // Engraved Brand Nameplate + VIS / EQ / JOG / PL Chrome Buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -246,10 +246,19 @@ private fun MainTransportDeck(
                         height = 23.dp
                     )
                     ChromeBevelButton(
-                        label = state.middleModuleMode.label,
-                        onClick = onToggleMiddleDeck,
-                        isActive = state.middleDeckExpanded,
+                        label = "EQ",
+                        onClick = { onSelectMiddleModule(MiddleModuleMode.EQUALIZER) },
+                        isActive = state.middleDeckExpanded && state.middleModuleMode == MiddleModuleMode.EQUALIZER,
                         ledColor = WoodChromePalette.VfdCyan,
+                        showLed = true,
+                        fontSize = 7.5.sp,
+                        height = 23.dp
+                    )
+                    ChromeBevelButton(
+                        label = "JOG",
+                        onClick = { onSelectMiddleModule(MiddleModuleMode.TURNTABLE) },
+                        isActive = state.middleDeckExpanded && state.middleModuleMode == MiddleModuleMode.TURNTABLE,
+                        ledColor = WoodChromePalette.VfdAmber,
                         showLed = true,
                         fontSize = 7.5.sp,
                         height = 23.dp
@@ -258,7 +267,7 @@ private fun MainTransportDeck(
                         label = "PL",
                         onClick = onTogglePlaylistDeck,
                         isActive = state.playlistDeckExpanded,
-                        ledColor = WoodChromePalette.VfdAmber,
+                        ledColor = WoodChromePalette.VfdGreen,
                         showLed = true,
                         fontSize = 7.5.sp,
                         height = 23.dp
@@ -296,35 +305,20 @@ private fun MainTransportDeck(
                 onSeek = onSeek
             )
 
-            // Chrome Rotary Volume + Balance Knobs & Shuffle/Repeat Switches
+            // Device-Synced Chrome Rotary Volume Knob + Shuffle/Repeat Switches (Balance removed)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ChromeRotaryKnob(
-                        label = "VOL",
-                        value = state.volume,
-                        onValueChange = onVolumeChange,
-                        defaultValue = 0.85f,
-                        valueReadout = "${(state.volume * 100).roundToInt()}%"
-                    )
-                    ChromeRotaryKnob(
-                        label = "BAL",
-                        value = (state.balance + 1f) / 2f,
-                        onValueChange = { norm -> onBalanceChange(norm * 2f - 1f) },
-                        defaultValue = 0.5f,
-                        valueReadout = when {
-                            state.balance < -0.05f -> "L${(-state.balance * 100).roundToInt()}"
-                            state.balance > 0.05f -> "R${(state.balance * 100).roundToInt()}"
-                            else -> "CTR"
-                        }
-                    )
-                }
+                ChromeRotaryKnob(
+                    label = "VOLUME",
+                    value = state.volume,
+                    onValueChange = onVolumeChange,
+                    defaultValue = 0.75f,
+                    valueReadout = "${(state.volume * 100).roundToInt()}%",
+                    knobSize = 42.dp
+                )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     ChromeBevelButton(
@@ -334,7 +328,7 @@ private fun MainTransportDeck(
                         ledColor = WoodChromePalette.VfdGreen,
                         showLed = true,
                         fontSize = 7.5.sp,
-                        height = 26.dp
+                        height = 28.dp
                     )
                     ChromeBevelButton(
                         label = when (state.repeatMode) {
@@ -347,7 +341,7 @@ private fun MainTransportDeck(
                         ledColor = WoodChromePalette.VfdAmber,
                         showLed = true,
                         fontSize = 7.5.sp,
-                        height = 26.dp
+                        height = 28.dp
                     )
                 }
             }
