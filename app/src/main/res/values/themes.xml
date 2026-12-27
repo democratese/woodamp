@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.WoodAmp" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#1A0E08</item>
+        <item name="android:navigationBarColor">#1A0E08</item>
+    </style>
+</resources>
