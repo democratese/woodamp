@@ -43,27 +43,33 @@ class MainActivity : ComponentActivity() {
             val mediaPermissionLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.RequestMultiplePermissions()
             ) { results ->
-                val audioPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    Manifest.permission.READ_MEDIA_AUDIO
-                } else {
-                    Manifest.permission.READ_EXTERNAL_STORAGE
-                }
+                val audioPerm = requiredAudioPermission()
                 if (results[audioPerm] == true) {
-                    viewModel.scanDeviceMusic()
+                    viewModel.scanDeviceMusic(silentIfEmpty = false)
                 }
                 if (results[Manifest.permission.RECORD_AUDIO] == true) {
                     viewModel.attachVisualizerIfPermitted()
                 }
             }
 
+            // Automatically request audio storage + notification permissions on first launch
+            // so local MP3/WAV files are scanned and background playback notifications work immediately
             LaunchedEffect(Unit) {
-                val audioPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    Manifest.permission.READ_MEDIA_AUDIO
-                } else {
-                    Manifest.permission.READ_EXTERNAL_STORAGE
+                val audioPerm = requiredAudioPermission()
+                val missing = buildList {
+                    if (ContextCompat.checkSelfPermission(this@MainActivity, audioPerm) != PackageManager.PERMISSION_GRANTED) {
+                        add(audioPerm)
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        add(Manifest.permission.POST_NOTIFICATIONS)
+                    }
                 }
-                if (ContextCompat.checkSelfPermission(this@MainActivity, audioPerm) == PackageManager.PERMISSION_GRANTED) {
-                    viewModel.scanDeviceMusic()
+                if (missing.isEmpty()) {
+                    viewModel.scanDeviceMusic(silentIfEmpty = true)
+                } else {
+                    mediaPermissionLauncher.launch(missing.toTypedArray())
                 }
             }
 
@@ -92,14 +98,11 @@ class MainActivity : ComponentActivity() {
                 onSelectTrack = { idx -> viewModel.selectTrack(idx, autoPlay = true) },
                 onRemoveTrack = viewModel::removeTrack,
                 onPickFiles = {
-                    audioPicker.launch(arrayOf("audio/*"))
+                    // Explicit MP3, WAV, and general audio MIME filters
+                    audioPicker.launch(arrayOf("audio/mpeg", "audio/wav", "audio/x-wav", "audio/*"))
                 },
                 onScanDevice = {
-                    val audioPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        Manifest.permission.READ_MEDIA_AUDIO
-                    } else {
-                        Manifest.permission.READ_EXTERNAL_STORAGE
-                    }
+                    val audioPerm = requiredAudioPermission()
                     val perms = buildList {
                         if (ContextCompat.checkSelfPermission(this@MainActivity, audioPerm) != PackageManager.PERMISSION_GRANTED) {
                             add(audioPerm)
@@ -109,7 +112,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     if (perms.isEmpty()) {
-                        viewModel.scanDeviceMusic()
+                        viewModel.scanDeviceMusic(silentIfEmpty = false)
                         viewModel.attachVisualizerIfPermitted()
                     } else {
                         mediaPermissionLauncher.launch(perms.toTypedArray())
@@ -120,6 +123,14 @@ class MainActivity : ComponentActivity() {
                 onSearchChange = viewModel::setSearchQuery,
                 onDismissBanner = viewModel::clearStatusBanner
             )
+        }
+    }
+
+    private fun requiredAudioPermission(): String {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
         }
     }
 

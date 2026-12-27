@@ -10,16 +10,29 @@ import com.woodamp.player.model.Track
 
 object MusicLibraryScanner {
 
+    private val SUPPORTED_EXTENSIONS = setOf("mp3", "wav", "flac", "m4a", "ogg", "aac", "opus", "wma")
+
+    /**
+     * Scans ALL user audio files on the device (including MP3 and WAV in Music/, Downloads/, etc.)
+     * without requiring MediaStore's IS_MUSIC flag, while excluding system ringtones/notifications/alarms.
+     */
     fun scanDeviceAudio(context: Context): List<Track> {
         val tracks = mutableListOf<Track>()
         val projection = arrayOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
+            MediaStore.Audio.Media.DISPLAY_NAME,
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM,
-            MediaStore.Audio.Media.DURATION
+            MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.MIME_TYPE,
+            MediaStore.Audio.Media.IS_RINGTONE,
+            MediaStore.Audio.Media.IS_NOTIFICATION,
+            MediaStore.Audio.Media.IS_ALARM
         )
-        val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} > 3000"
+        val selection = "${MediaStore.Audio.Media.IS_RINGTONE} = 0 AND " +
+            "${MediaStore.Audio.Media.IS_NOTIFICATION} = 0 AND " +
+            "${MediaStore.Audio.Media.IS_ALARM} = 0"
         val sortOrder = "${MediaStore.Audio.Media.TITLE} ASC"
 
         try {
@@ -32,21 +45,36 @@ object MusicLibraryScanner {
             )?.use { cursor ->
                 val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
                 val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+                val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
                 val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
                 val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
                 val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+                val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
 
                 while (cursor.moveToNext()) {
+                    val displayName = cursor.getString(nameCol) ?: ""
+                    val mime = (cursor.getString(mimeCol) ?: "").lowercase()
+                    val ext = displayName.substringAfterLast('.', "").lowercase()
+
+                    val isSupportedAudio = mime.startsWith("audio/") || ext in SUPPORTED_EXTENSIONS
+                    if (!isSupportedAudio) continue
+
+                    val duration = cursor.getLong(durationCol).coerceAtLeast(0L)
+                    // Skip ultra-short UI click/beep sounds under 1s unless duration metadata is missing (0)
+                    if (duration in 1L..999L) continue
+
                     val id = cursor.getLong(idCol)
                     val uri = ContentUris.withAppendedId(
                         MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                         id
                     )
-                    val title = cursor.getString(titleCol)?.takeIf { it.isNotBlank() } ?: "Track $id"
-                    val artist = cursor.getString(artistCol)?.takeIf { it != "<unknown>" && it.isNotBlank() }
-                        ?: "Unknown Artist"
-                    val album = cursor.getString(albumCol)?.takeIf { it.isNotBlank() } ?: "Local Music"
-                    val duration = cursor.getLong(durationCol).coerceAtLeast(0L)
+                    val fallbackTitle = displayName.substringBeforeLast('.').ifBlank { "Track $id" }
+                    val title = cursor.getString(titleCol)?.takeIf { it.isNotBlank() } ?: fallbackTitle
+                    val artist = cursor.getString(artistCol)
+                        ?.takeIf { it != "<unknown>" && it.isNotBlank() }
+                        ?: "Local Audio"
+                    val album = cursor.getString(albumCol)?.takeIf { it.isNotBlank() } ?: "Device Storage"
+                    val isWav = ext == "wav" || mime.contains("wav")
 
                     tracks.add(
                         Track(
@@ -56,7 +84,7 @@ object MusicLibraryScanner {
                             artist = artist,
                             album = album,
                             durationMs = duration,
-                            bitrateKbps = 320,
+                            bitrateKbps = if (isWav) 1411 else 320,
                             sampleRateKhz = 44
                         )
                     )
@@ -78,6 +106,9 @@ object MusicLibraryScanner {
         var bitrateKbps = 192
         var sampleRateKhz = 44
 
+        val displayName = queryDisplayName(context, uri)
+        val isWav = displayName?.lowercase()?.endsWith(".wav") == true
+
         val retriever = MediaMetadataRetriever()
         try {
             retriever.setDataSource(context, uri)
@@ -88,13 +119,15 @@ object MusicLibraryScanner {
             val bitrateBps = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.toIntOrNull()
             if (bitrateBps != null && bitrateBps > 0) {
                 bitrateKbps = (bitrateBps / 1000).coerceIn(32, 3000)
+            } else if (isWav) {
+                bitrateKbps = 1411
             }
             val sr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE)?.toIntOrNull()
             if (sr != null && sr > 0) {
                 sampleRateKhz = (sr / 1000).coerceIn(8, 192)
             }
         } catch (_: Exception) {
-            // Fallback to filename
+            if (isWav) bitrateKbps = 1411
         } finally {
             try {
                 retriever.release()
@@ -102,7 +135,7 @@ object MusicLibraryScanner {
         }
 
         if (title.isNullOrBlank()) {
-            title = queryDisplayName(context, uri)
+            title = displayName
                 ?.substringBeforeLast('.')
                 ?.takeIf { it.isNotBlank() }
                 ?: "Audio File"
@@ -112,7 +145,7 @@ object MusicLibraryScanner {
             id = "uri_${uri.toString().hashCode()}_${System.nanoTime()}",
             uri = uri,
             title = title,
-            artist = artist?.takeIf { it.isNotBlank() } ?: "Unknown Artist",
+            artist = artist?.takeIf { it.isNotBlank() } ?: "Local Audio",
             album = album?.takeIf { it.isNotBlank() } ?: "Imported Audio",
             durationMs = durationMs,
             bitrateKbps = bitrateKbps,

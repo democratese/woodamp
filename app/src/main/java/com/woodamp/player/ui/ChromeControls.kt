@@ -174,7 +174,7 @@ fun ChromeRotaryKnob(
                     val outerTick = outerR * 0.98f
                     val active = frac <= value + 0.02f
                     drawLine(
-                        color = if (active) WoodChromePalette.VfdAmber else WoodChromePalette.EngravedSubtle,
+                        color = if (active) WoodChromePalette.VfdAmber else WoodChromePalette.WoodLegendSubtle.copy(alpha = 0.65f),
                         start = Offset(
                             center.x + (cos(rad) * innerTick).toFloat(),
                             center.y + (sin(rad) * innerTick).toFloat()
@@ -190,9 +190,9 @@ fun ChromeRotaryKnob(
 
                 val knobR = outerR * 0.74f
                 drawCircle(
-                    color = Color(0x66000000),
+                    color = Color(0x88000000),
                     radius = knobR,
-                    center = Offset(center.x + 1.5f, center.y + 2f)
+                    center = Offset(center.x + 1.5f, center.y + 2.5f)
                 )
                 drawCircle(
                     brush = Brush.sweepGradient(
@@ -251,15 +251,15 @@ fun ChromeRotaryKnob(
                 text = label,
                 fontSize = 7.5.sp,
                 fontWeight = FontWeight.Black,
-                color = WoodChromePalette.EngravedInk,
-                letterSpacing = 0.5.sp
+                color = WoodChromePalette.WoodLegendBright,
+                letterSpacing = 0.6.sp
             )
             Text(
                 text = valueReadout,
                 fontSize = 8.sp,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
-                color = WoodChromePalette.EngravedSubtle
+                color = WoodChromePalette.WoodLegendSubtle
             )
         }
     }
@@ -392,7 +392,7 @@ fun VerticalEqFader(
             fontSize = 7.sp,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold,
-            color = if (enabled) WoodChromePalette.EngravedInk else WoodChromePalette.EngravedSubtle,
+            color = if (enabled) WoodChromePalette.WoodLegendBright else WoodChromePalette.WoodLegendSubtle.copy(alpha = 0.5f),
             maxLines = 1
         )
         Box(
@@ -428,16 +428,24 @@ fun VerticalEqFader(
                     val ty = padV + (usableH * i) / (ticks - 1)
                     val isCenter = i == 2
                     val tickW = if (isCenter) 3.5.dp.toPx() else 2.dp.toPx()
-                    val color = if (isCenter) WoodChromePalette.EngravedInk else WoodChromePalette.EngravedSubtle
+                    val color = if (isCenter) WoodChromePalette.WoodLegendBright else WoodChromePalette.WoodLegendSubtle.copy(alpha = 0.65f)
                     drawLine(color, Offset(cx - trackW / 2f - tickW - 1f, ty), Offset(cx - trackW / 2f - 1f, ty), if (isCenter) 1.4f else 0.8f)
                     drawLine(color, Offset(cx + trackW / 2f + 1f, ty), Offset(cx + trackW / 2f + tickW + 1f, ty), if (isCenter) 1.4f else 0.8f)
                 }
 
+                // Recessed fader slot framed with thin chrome rim
                 drawRoundRect(
-                    color = Color(0xFF121619),
+                    color = Color(0xFF0E1215),
                     topLeft = Offset(cx - trackW / 2f, padV),
                     size = Size(trackW, usableH),
                     cornerRadius = CornerRadius(2f, 2f)
+                )
+                drawRoundRect(
+                    color = WoodChromePalette.ChromeLight.copy(alpha = 0.45f),
+                    topLeft = Offset(cx - trackW / 2f, padV),
+                    size = Size(trackW, usableH),
+                    cornerRadius = CornerRadius(2f, 2f),
+                    style = Stroke(width = 0.7f)
                 )
 
                 val zeroY = padV + usableH / 2f
@@ -455,14 +463,14 @@ fun VerticalEqFader(
                     }
                 }
 
-                val capW = (size.width * 0.82f).coerceIn(14.dp.toPx(), 18.dp.toPx())
+                val capW = (size.width * 0.84f).coerceIn(14.dp.toPx(), 19.dp.toPx())
                 val capH = 11.dp.toPx()
                 val capTop = (thumbCenterY - capH / 2f).coerceIn(0f, size.height - capH)
                 val capLeft = cx - capW / 2f
 
                 drawRoundRect(
-                    color = Color(0x66000000),
-                    topLeft = Offset(capLeft + 1f, capTop + 1.5f),
+                    color = Color(0x88000000),
+                    topLeft = Offset(capLeft + 1f, capTop + 2f),
                     size = Size(capW, capH),
                     cornerRadius = CornerRadius(2f, 2f)
                 )
@@ -498,7 +506,7 @@ fun VerticalEqFader(
             text = label,
             fontSize = 7.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = WoodChromePalette.EngravedInk,
+            color = WoodChromePalette.WoodLegendBright,
             textAlign = TextAlign.Center,
             maxLines = 1
         )
@@ -524,17 +532,18 @@ fun VfdDisplayWindow(
     vuRight: Float,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(4.dp)
+    val shape = RoundedCornerShape(5.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .shadow(4.dp, shape)
             .clip(shape)
             .background(
                 Brush.verticalGradient(
                     listOf(WoodChromePalette.VfdBgTop, WoodChromePalette.VfdBgBottom)
                 )
             )
-            .border(1.5.dp, WoodChromePalette.VfdBezel, shape)
+            .border(2.dp, WoodChromePalette.ChromeBezelBrush, shape)
             .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

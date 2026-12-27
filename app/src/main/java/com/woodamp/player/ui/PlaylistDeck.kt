@@ -73,18 +73,18 @@ fun PlaylistDeck(
             ) {
                 Column {
                     Text(
-                        text = "TUNER & PLAYLIST PL-880",
+                        text = "ROCK TUNER & PLAYLIST PL-880",
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Black,
-                        color = WoodChromePalette.EngravedInk,
+                        color = WoodChromePalette.WoodLegendBright,
                         letterSpacing = 1.sp
                     )
                     Text(
-                        text = "${state.playlist.size} STATIONS / TRACKS",
+                        text = "${state.playlist.size} STATIONS / MP3 & WAV",
                         fontSize = 7.sp,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        color = WoodChromePalette.EngravedSubtle
+                        color = WoodChromePalette.WoodLegendSubtle
                     )
                 }
 
@@ -94,7 +94,7 @@ fun PlaylistDeck(
                         .height(21.dp)
                         .clip(RoundedCornerShape(3.dp))
                         .background(WoodChromePalette.VfdBgTop)
-                        .border(1.dp, WoodChromePalette.VfdBezel, RoundedCornerShape(3.dp))
+                        .border(1.2.dp, WoodChromePalette.ChromeBezelBrush, RoundedCornerShape(3.dp))
                         .padding(horizontal = 5.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
@@ -121,7 +121,7 @@ fun PlaylistDeck(
                 }
             }
 
-            // Internal scrolling Winamp dark phosphor track/stream list (ONLY this list scrolls)
+            // Internal scrolling Winamp dark phosphor track/stream list inlaid with chrome bezel
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -132,7 +132,7 @@ fun PlaylistDeck(
                             listOf(WoodChromePalette.VfdBgTop, WoodChromePalette.VfdBgBottom)
                         )
                     )
-                    .border(1.2.dp, WoodChromePalette.VfdBezel, RoundedCornerShape(4.dp))
+                    .border(1.8.dp, WoodChromePalette.ChromeBezelBrush, RoundedCornerShape(4.dp))
                     .padding(3.dp)
             ) {
                 if (filtered.isEmpty()) {

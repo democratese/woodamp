@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Live internet radio streams -->
+    <!-- Live internet radio streams & screen-off background playback -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Local audio playback permissions -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />

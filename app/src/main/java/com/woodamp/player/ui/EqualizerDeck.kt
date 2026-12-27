@@ -71,15 +71,15 @@ fun EqualizerDeck(
                         text = "GRAPHIC EQUALIZER GE-880",
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Black,
-                        color = WoodChromePalette.EngravedInk,
-                        letterSpacing = 1.sp
+                        color = WoodChromePalette.WoodLegendBright,
+                        letterSpacing = 1.1.sp
                     )
                     Text(
                         text = "${state.activePresetName.uppercase()} • ${state.eqEngineLabel}",
                         fontSize = 7.sp,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        color = WoodChromePalette.EngravedSubtle
+                        color = WoodChromePalette.WoodLegendSubtle
                     )
                 }
 
@@ -248,7 +248,7 @@ private fun EqResponseCurveWindow(
                     listOf(WoodChromePalette.VfdBgTop, WoodChromePalette.VfdBgBottom)
                 )
             )
-            .border(1.2.dp, WoodChromePalette.VfdBezel, shape)
+            .border(1.6.dp, WoodChromePalette.ChromeBezelBrush, shape)
             .padding(horizontal = 6.dp, vertical = 3.dp)
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {

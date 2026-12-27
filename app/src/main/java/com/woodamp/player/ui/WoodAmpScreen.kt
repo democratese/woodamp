@@ -204,14 +204,14 @@ private fun MainTransportDeck(
                         text = "WOODAMP",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Black,
-                        color = WoodChromePalette.EngravedInk,
-                        letterSpacing = 2.2.sp
+                        color = WoodChromePalette.WoodLegendBright,
+                        letterSpacing = 2.4.sp
                     )
                     Text(
                         text = "HI-FI STEREO WA-880",
                         fontSize = 7.sp,
                         fontWeight = FontWeight.Bold,
-                        color = WoodChromePalette.EngravedSubtle,
+                        color = WoodChromePalette.WoodLegendSubtle,
                         letterSpacing = 0.6.sp
                     )
                 }

@@ -1,22 +1,24 @@
 package com.woodamp.player.viewmodel
 
 import android.app.Application
+import android.content.ComponentName
 import android.content.Intent
-import android.media.audiofx.Visualizer
 import android.net.Uri
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.media3.common.AudioAttributes
-import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import com.woodamp.player.audio.AudioEngineBridge
 import com.woodamp.player.audio.DemoTrackGenerator
-import com.woodamp.player.audio.EqualizerController
 import com.woodamp.player.audio.FreeRadioStreams
 import com.woodamp.player.audio.MusicLibraryScanner
 import com.woodamp.player.audio.PresetRepository
+import com.woodamp.player.audio.WoodAmpPlaybackService
 import com.woodamp.player.model.EqPreset
 import com.woodamp.player.model.PlayerUiState
 import com.woodamp.player.model.RepeatMode
@@ -32,16 +34,12 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
-import kotlin.math.hypot
-import kotlin.math.log10
 import kotlin.math.sin
 
 class WoodAmpViewModel(application: Application) : AndroidViewModel(application) {
 
     private val presetRepo = PresetRepository(application)
-    private val eqController = EqualizerController()
-    private var visualizer: Visualizer? = null
-    private var liveFftSpectrum: FloatArray? = null
+    private val eqController = AudioEngineBridge.equalizerController
 
     private val _uiState = MutableStateFlow(
         PlayerUiState(
@@ -55,147 +53,125 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
     )
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
 
-    private val player: ExoPlayer = ExoPlayer.Builder(application)
-        .setAudioAttributes(
-            AudioAttributes.Builder()
-                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                .setUsage(C.USAGE_MEDIA)
-                .build(),
-            true
-        )
-        .setHandleAudioBecomingNoisy(true)
-        .build()
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var player: Player? = null
 
     private val peakLevels = FloatArray(16) { 0f }
 
-    init {
-        player.volume = _uiState.value.volume
-        player.repeatMode = Player.REPEAT_MODE_ALL
-
-        player.addListener(object : Player.Listener {
-            override fun onAudioSessionIdChanged(audioSessionId: Int) {
-                attachAudioEffects(audioSessionId)
+    private val playerListener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            val p = player
+            _uiState.update { state ->
+                state.copy(
+                    isPlaying = isPlaying,
+                    isPaused = !isPlaying && p != null && p.playbackState == Player.STATE_READY && p.currentPosition > 0,
+                    eqEngineLabel = eqController.engineLabel
+                )
             }
+        }
 
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                _uiState.update { state ->
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val p = player ?: return
+            val idx = p.currentMediaItemIndex
+            _uiState.update { state ->
+                if (idx in state.playlist.indices) {
+                    val tr = state.playlist[idx]
                     state.copy(
-                        isPlaying = isPlaying,
-                        isPaused = !isPlaying && player.playbackState == Player.STATE_READY && player.currentPosition > 0
+                        currentTrackIndex = idx,
+                        liveNowPlaying = null,
+                        durationMs = if (tr.isLiveStream) 0L else p.duration.coerceAtLeast(tr.durationMs)
+                    )
+                } else state
+            }
+        }
+
+        override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+            val title = mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() }
+            val artist = mediaMetadata.artist?.toString()?.takeIf { it.isNotBlank() }
+            val combined = when {
+                artist != null && title != null -> "$artist - $title"
+                title != null -> title
+                else -> null
+            }
+            if (combined != null && _uiState.value.currentTrack?.isLiveStream == true) {
+                _uiState.update { it.copy(liveNowPlaying = combined) }
+            }
+        }
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            val p = player ?: return
+            if (playbackState == Player.STATE_READY) {
+                val isLive = _uiState.value.currentTrack?.isLiveStream == true
+                val dur = if (isLive) 0L else p.duration
+                _uiState.update {
+                    it.copy(
+                        durationMs = if (dur >= 0) dur else it.durationMs,
+                        eqEngineLabel = eqController.engineLabel
                     )
                 }
             }
+        }
+    }
 
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                val idx = player.currentMediaItemIndex
-                _uiState.update { state ->
-                    if (idx in state.playlist.indices) {
-                        val tr = state.playlist[idx]
-                        state.copy(
-                            currentTrackIndex = idx,
-                            liveNowPlaying = null,
-                            durationMs = if (tr.isLiveStream) 0L else player.duration.coerceAtLeast(tr.durationMs)
-                        )
-                    } else state
-                }
-            }
-
-            override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
-                val title = mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() }
-                val artist = mediaMetadata.artist?.toString()?.takeIf { it.isNotBlank() }
-                val combined = when {
-                    artist != null && title != null -> "$artist - $title"
-                    title != null -> title
-                    else -> null
-                }
-                if (combined != null && _uiState.value.currentTrack?.isLiveStream == true) {
-                    _uiState.update { it.copy(liveNowPlaying = combined) }
-                }
-            }
-
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_READY) {
-                    attachAudioEffects(player.audioSessionId)
-                    val isLive = _uiState.value.currentTrack?.isLiveStream == true
-                    val dur = if (isLive) 0L else player.duration
-                    if (dur >= 0) {
-                        _uiState.update { it.copy(durationMs = dur) }
-                    }
-                }
-            }
-        })
-
-        // Sync initial EQ values
+    init {
         val initial = _uiState.value
         eqController.setAllBands(initial.preampDb, initial.bandGainsDb)
         eqController.setEnabled(initial.eqEnabled)
         eqController.setLoudnessEnabled(initial.loudnessEnabled)
 
-        // Pre-load verified free internet radio streams + 80s demo tape on startup
+        // Pre-load verified free rock radio streams + built-in demo tracks
         loadRadioStreams(autoSelect = true, silent = true)
         loadDemoTracks(autoSelect = false)
 
-        // Start 20fps meter + timer loop
+        connectToPlaybackService()
         startMeterAndPositionLoop()
     }
 
-    private fun attachAudioEffects(sessionId: Int) {
-        if (sessionId <= 0) return
-        eqController.attachToSession(sessionId)
-        val s = _uiState.value
-        eqController.setAllBands(s.preampDb, s.bandGainsDb)
-        eqController.setBalance(s.balance)
-        eqController.setEnabled(s.eqEnabled)
-        eqController.setLoudnessEnabled(s.loudnessEnabled)
-        _uiState.update { it.copy(eqEngineLabel = eqController.engineLabel) }
+    private fun connectToPlaybackService() {
+        val app = getApplication<Application>()
+        val token = SessionToken(app, ComponentName(app, WoodAmpPlaybackService::class.java))
+        val future = MediaController.Builder(app, token).buildAsync()
+        controllerFuture = future
+        future.addListener(
+            {
+                try {
+                    val controller = future.get()
+                    player = controller
+                    controller.addListener(playerListener)
+                    controller.volume = _uiState.value.volume
+                    controller.repeatMode = when (_uiState.value.repeatMode) {
+                        RepeatMode.OFF -> Player.REPEAT_MODE_OFF
+                        RepeatMode.ALL -> Player.REPEAT_MODE_ALL
+                        RepeatMode.ONE -> Player.REPEAT_MODE_ONE
+                    }
+                    controller.shuffleModeEnabled = _uiState.value.shuffleEnabled
 
-        attachVisualizerIfPermitted(sessionId)
+                    // If service is already playing in background, sync UI to it; else load our playlist
+                    if (controller.mediaItemCount > 0) {
+                        val idx = controller.currentMediaItemIndex
+                        _uiState.update { state ->
+                            state.copy(
+                                isPlaying = controller.isPlaying,
+                                currentTrackIndex = if (idx in state.playlist.indices) idx else state.currentTrackIndex,
+                                eqEngineLabel = eqController.engineLabel
+                            )
+                        }
+                    } else if (_uiState.value.playlist.isNotEmpty()) {
+                        syncPlaylistToPlayer(
+                            startIndex = _uiState.value.currentTrackIndex.coerceAtLeast(0),
+                            autoPlay = false
+                        )
+                    }
+                } catch (_: Exception) {
+                    // Service connection failed
+                }
+            },
+            ContextCompat.getMainExecutor(app)
+        )
     }
 
-    fun attachVisualizerIfPermitted(sessionId: Int = player.audioSessionId) {
-        if (sessionId <= 0) return
-        try {
-            visualizer?.release()
-            val viz = Visualizer(sessionId).apply {
-                captureSize = Visualizer.getCaptureSizeRange()[0].coerceAtLeast(128)
-                setDataCaptureListener(
-                    object : Visualizer.OnDataCaptureListener {
-                        override fun onWaveFormDataCapture(
-                            visualizer: Visualizer?,
-                            waveform: ByteArray?,
-                            samplingRate: Int
-                        ) = Unit
-
-                        override fun onFftDataCapture(
-                            visualizer: Visualizer?,
-                            fft: ByteArray?,
-                            samplingRate: Int
-                        ) {
-                            if (fft != null && fft.size >= 34) {
-                                val bars = FloatArray(16)
-                                for (i in 0 until 16) {
-                                    val re = fft[2 + i * 2].toFloat()
-                                    val im = fft[3 + i * 2].toFloat()
-                                    val mag = hypot(re, im)
-                                    val db = if (mag > 0.5f) (20f * log10(mag)) else 0f
-                                    bars[i] = ((db - 4f) / 38f).coerceIn(0.03f, 1f)
-                                }
-                                liveFftSpectrum = bars
-                            }
-                        }
-                    },
-                    Visualizer.getMaxCaptureRate() / 2,
-                    false,
-                    true
-                )
-                enabled = true
-            }
-            visualizer = viz
-        } catch (_: Exception) {
-            // RECORD_AUDIO not granted or Visualizer unsupported -> fallback spectrum runs automatically
-            visualizer = null
-            liveFftSpectrum = null
-        }
+    fun attachVisualizerIfPermitted() {
+        AudioEngineBridge.attachVisualizerIfPermitted()
     }
 
     private fun startMeterAndPositionLoop() {
@@ -204,13 +180,17 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
             while (isActive) {
                 delay(50L)
                 tick++
-                val playing = player.isPlaying
-                val pos = if (player.playbackState != Player.STATE_IDLE) player.currentPosition.coerceAtLeast(0L) else 0L
-                val dur = player.duration.takeIf { it > 0 } ?: _uiState.value.currentTrack?.durationMs ?: 0L
+                val p = player
+                val playing = p?.isPlaying == true
+                val pos = if (p != null && p.playbackState != Player.STATE_IDLE) {
+                    p.currentPosition.coerceAtLeast(0L)
+                } else 0L
+                val isLive = _uiState.value.currentTrack?.isLiveStream == true
+                val dur = if (isLive) 0L else (p?.duration?.takeIf { it > 0 } ?: _uiState.value.currentTrack?.durationMs ?: 0L)
 
                 val state = _uiState.value
                 val targetBars = if (playing) {
-                    val live = liveFftSpectrum
+                    val live = AudioEngineBridge.liveFftSpectrum
                     if (live != null) {
                         live.toList()
                     } else {
@@ -247,6 +227,7 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
 
                 _uiState.update {
                     it.copy(
+                        isPlaying = playing,
                         positionMs = pos,
                         durationMs = dur,
                         spectrumBars = smoothed,
@@ -282,85 +263,93 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
     // ---- Transport Controls ----
 
     fun playOrPause() {
+        val p = player ?: return
         val state = _uiState.value
         if (state.playlist.isEmpty()) {
-            loadDemoTracks(autoSelect = true)
+            loadRadioStreams(autoSelect = true)
             return
         }
-        if (player.isPlaying) {
-            player.pause()
+        if (p.isPlaying) {
+            p.pause()
         } else {
-            if (player.playbackState == Player.STATE_IDLE || player.mediaItemCount == 0) {
+            if (p.playbackState == Player.STATE_IDLE || p.mediaItemCount == 0) {
                 syncPlaylistToPlayer(startIndex = state.currentTrackIndex.coerceAtLeast(0), autoPlay = true)
             } else {
-                player.play()
+                p.play()
             }
         }
     }
 
     fun play() {
+        val p = player ?: return
         val state = _uiState.value
         if (state.playlist.isEmpty()) return
-        if (player.playbackState == Player.STATE_IDLE || player.mediaItemCount == 0) {
+        if (p.playbackState == Player.STATE_IDLE || p.mediaItemCount != state.playlist.size) {
             syncPlaylistToPlayer(startIndex = state.currentTrackIndex.coerceAtLeast(0), autoPlay = true)
         } else {
-            player.play()
+            p.play()
         }
     }
 
     fun pause() {
-        if (player.isPlaying) player.pause()
+        val p = player ?: return
+        if (p.isPlaying) p.pause()
     }
 
     fun stop() {
-        player.pause()
-        player.seekTo(0L)
+        val p = player ?: return
+        p.pause()
+        p.seekTo(0L)
         _uiState.update { it.copy(isPlaying = false, isPaused = false, positionMs = 0L) }
     }
 
     fun nextTrack() {
-        if (player.mediaItemCount == 0) return
-        if (player.hasNextMediaItem()) {
-            player.seekToNextMediaItem()
-            player.play()
+        val p = player ?: return
+        if (p.mediaItemCount == 0) return
+        if (p.hasNextMediaItem()) {
+            p.seekToNextMediaItem()
+            p.play()
         } else if (_uiState.value.playlist.isNotEmpty()) {
-            player.seekTo(0, 0L)
-            player.play()
+            p.seekTo(0, 0L)
+            p.play()
         }
     }
 
     fun previousTrack() {
-        if (player.mediaItemCount == 0) return
-        if (player.currentPosition > 3500L) {
-            player.seekTo(0L)
-        } else if (player.hasPreviousMediaItem()) {
-            player.seekToPreviousMediaItem()
-            player.play()
+        val p = player ?: return
+        if (p.mediaItemCount == 0) return
+        if (p.currentPosition > 3500L && _uiState.value.currentTrack?.isLiveStream != true) {
+            p.seekTo(0L)
+        } else if (p.hasPreviousMediaItem()) {
+            p.seekToPreviousMediaItem()
+            p.play()
         } else {
-            player.seekTo(0L)
+            p.seekTo(0L)
         }
     }
 
     fun seekTo(positionMs: Long) {
-        player.seekTo(positionMs.coerceAtLeast(0L))
+        val p = player ?: return
+        p.seekTo(positionMs.coerceAtLeast(0L))
         _uiState.update { it.copy(positionMs = positionMs.coerceAtLeast(0L)) }
     }
 
     fun selectTrack(index: Int, autoPlay: Boolean = true) {
         val list = _uiState.value.playlist
         if (index !in list.indices) return
-        if (player.mediaItemCount != list.size) {
+        val p = player
+        if (p == null || p.mediaItemCount != list.size) {
             syncPlaylistToPlayer(startIndex = index, autoPlay = autoPlay)
         } else {
-            player.seekTo(index, 0L)
-            if (autoPlay) player.play()
+            p.seekTo(index, 0L)
+            if (autoPlay) p.play()
         }
-        _uiState.update { it.copy(currentTrackIndex = index) }
+        _uiState.update { it.copy(currentTrackIndex = index, liveNowPlaying = null) }
     }
 
     fun setVolume(vol: Float) {
         val clamped = vol.coerceIn(0f, 1f)
-        player.volume = clamped
+        player?.volume = clamped
         _uiState.update { it.copy(volume = clamped) }
     }
 
@@ -373,7 +362,7 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
 
     fun toggleShuffle() {
         val next = !_uiState.value.shuffleEnabled
-        player.shuffleModeEnabled = next
+        player?.shuffleModeEnabled = next
         _uiState.update { it.copy(shuffleEnabled = next) }
     }
 
@@ -383,7 +372,7 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
             RepeatMode.ALL -> RepeatMode.ONE
             RepeatMode.ONE -> RepeatMode.OFF
         }
-        player.repeatMode = when (next) {
+        player?.repeatMode = when (next) {
             RepeatMode.OFF -> Player.REPEAT_MODE_OFF
             RepeatMode.ALL -> Player.REPEAT_MODE_ALL
             RepeatMode.ONE -> Player.REPEAT_MODE_ONE
@@ -463,12 +452,6 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
         persistEqState()
     }
 
-    fun deleteCustomPreset(name: String) {
-        val updated = _uiState.value.customPresets.filterNot { it.name == name }
-        presetRepo.saveCustomPresets(updated)
-        _uiState.update { it.copy(customPresets = updated) }
-    }
-
     private fun persistEqState() {
         val s = _uiState.value
         presetRepo.saveCurrentState(
@@ -509,10 +492,10 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
                 playlist = merged,
                 currentTrackIndex = newIndex,
                 durationMs = if (merged.getOrNull(newIndex)?.isLiveStream == true) 0L else (merged.getOrNull(newIndex)?.durationMs ?: it.durationMs),
-                statusBanner = if (silent) null else "Loaded ${streams.size} free live radio streams"
+                statusBanner = if (silent) null else "Loaded ${streams.size} free rock radio stations"
             )
         }
-        syncPlaylistToPlayer(startIndex = newIndex, autoPlay = player.isPlaying)
+        syncPlaylistToPlayer(startIndex = newIndex, autoPlay = player?.isPlaying == true)
     }
 
     fun loadDemoTracks(autoSelect: Boolean = false) {
@@ -521,30 +504,32 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
                 DemoTrackGenerator.ensureDemoTracks(getApplication())
             }
             val current = _uiState.value.playlist
-            val merged = (current.filterNot { it.isBuiltInDemo } + demos)
+            val merged = current.filterNot { it.isBuiltInDemo } + demos
             val newIndex = if (autoSelect && _uiState.value.currentTrackIndex < 0) 0 else _uiState.value.currentTrackIndex.coerceIn(0, (merged.size - 1).coerceAtLeast(0))
             _uiState.update {
                 it.copy(
                     playlist = merged,
                     currentTrackIndex = newIndex,
-                    durationMs = merged.getOrNull(newIndex)?.durationMs ?: it.durationMs,
-                    statusBanner = if (autoSelect) null else "Loaded 3 Hi-Fi Demo Tape tracks"
+                    durationMs = if (merged.getOrNull(newIndex)?.isLiveStream == true) 0L else (merged.getOrNull(newIndex)?.durationMs ?: it.durationMs),
+                    statusBanner = if (autoSelect) null else "Loaded 3 Hi-Fi Demo WAV tracks"
                 )
             }
-            if (player.mediaItemCount == 0 && merged.isNotEmpty()) {
+            if ((player?.mediaItemCount ?: 0) == 0 && merged.isNotEmpty()) {
                 syncPlaylistToPlayer(startIndex = newIndex, autoPlay = false)
             }
         }
     }
 
-    fun scanDeviceMusic() {
+    fun scanDeviceMusic(silentIfEmpty: Boolean = false) {
         viewModelScope.launch {
             val scanned = withContext(Dispatchers.IO) {
                 MusicLibraryScanner.scanDeviceAudio(getApplication())
             }
             if (scanned.isEmpty()) {
-                _uiState.update {
-                    it.copy(statusBanner = "No local audio found in MediaStore. Use EJECT to pick files.")
+                if (!silentIfEmpty) {
+                    _uiState.update {
+                        it.copy(statusBanner = "No local MP3/WAV files found. Tap + FILES to browse storage.")
+                    }
                 }
                 return@launch
             }
@@ -556,10 +541,12 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
                 it.copy(
                     playlist = combined,
                     currentTrackIndex = idx,
-                    statusBanner = "Added ${fresh.size} device tracks (${combined.size} total)"
+                    statusBanner = if (fresh.isNotEmpty()) "Found ${fresh.size} device MP3/WAV tracks" else "Device library up to date (${scanned.size} files)"
                 )
             }
-            syncPlaylistToPlayer(startIndex = idx, autoPlay = player.isPlaying)
+            if (fresh.isNotEmpty()) {
+                syncPlaylistToPlayer(startIndex = idx, autoPlay = player?.isPlaying == true)
+            }
         }
     }
 
@@ -585,7 +572,7 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
                 it.copy(
                     playlist = updated,
                     currentTrackIndex = targetIdx,
-                    statusBanner = "Loaded ${imported.size} audio file(s)"
+                    statusBanner = "Added ${imported.size} audio file(s)"
                 )
             }
             syncPlaylistToPlayer(startIndex = targetIdx, autoPlay = autoPlayFirstImported)
@@ -596,7 +583,7 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
         val current = _uiState.value.playlist
         if (index !in current.indices) return
         val updated = current.toMutableList().apply { removeAt(index) }
-        val wasPlaying = player.isPlaying
+        val wasPlaying = player?.isPlaying == true
         val newIndex = when {
             updated.isEmpty() -> -1
             index < _uiState.value.currentTrackIndex -> _uiState.value.currentTrackIndex - 1
@@ -605,47 +592,44 @@ class WoodAmpViewModel(application: Application) : AndroidViewModel(application)
         }
         _uiState.update { it.copy(playlist = updated, currentTrackIndex = newIndex) }
         if (updated.isEmpty()) {
-            player.stop()
-            player.clearMediaItems()
+            player?.stop()
+            player?.clearMediaItems()
         } else {
             syncPlaylistToPlayer(startIndex = newIndex.coerceAtLeast(0), autoPlay = wasPlaying)
         }
     }
 
-    fun clearPlaylist() {
-        player.stop()
-        player.clearMediaItems()
-        _uiState.update {
-            it.copy(
-                playlist = emptyList(),
-                currentTrackIndex = -1,
-                isPlaying = false,
-                isPaused = false,
-                positionMs = 0L,
-                durationMs = 0L,
-                statusBanner = "Playlist cleared"
-            )
-        }
-    }
-
     private fun syncPlaylistToPlayer(startIndex: Int, autoPlay: Boolean) {
+        val p = player ?: return
         val list = _uiState.value.playlist
         if (list.isEmpty()) return
-        val items = list.map { MediaItem.fromUri(it.uri) }
+        val items = list.map { track ->
+            MediaItem.Builder()
+                .setMediaId(track.id)
+                .setUri(track.uri)
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(track.title)
+                        .setArtist(track.artist)
+                        .setAlbumTitle(track.album)
+                        .build()
+                )
+                .build()
+        }
         val safeIdx = startIndex.coerceIn(0, items.lastIndex)
-        player.setMediaItems(items, safeIdx, 0L)
-        player.prepare()
+        p.setMediaItems(items, safeIdx, 0L)
+        p.prepare()
         if (autoPlay) {
-            player.play()
+            p.play()
         }
     }
 
     override fun onCleared() {
         super.onCleared()
-        try {
-            visualizer?.release()
-        } catch (_: Exception) {}
-        eqController.release()
-        player.release()
+        player?.removeListener(playerListener)
+        controllerFuture?.let { MediaController.releaseFuture(it) }
+        player = null
+        controllerFuture = null
+        // Intentionally do NOT release the foreground WoodAmpPlaybackService so audio continues in the background!
     }
 }
